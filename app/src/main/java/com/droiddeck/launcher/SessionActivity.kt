@@ -703,6 +703,11 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private var glasses by mutableStateOf(Glasses.state.value)
     private var glassesSettings by mutableStateOf(Glasses.settings.value)
     private var glassesScreen: GlassesScreen? = null
+    private var stereoScreen: com.droiddeck.launcher.stereo.StereoScreen? = null
+    private var stereoOutputActive by mutableStateOf(false)
+
+    /** The menu was asked for on the screen window; the picture goes back there when nothing is open here any more. */
+    private var stereoSteppedAside by mutableStateOf(false)
     private var glassesOutputActive by mutableStateOf(false)
     private var bottomGame: com.droiddeck.launcher.ui.BottomGameScreen? = null
     private var bottomOutputActive by mutableStateOf(false)
@@ -1020,6 +1025,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             if (Build.VERSION.SDK_INT >= 30) windowKeyboard = if (fitted) insets.getInsets(android.view.WindowInsets.Type.ime()).bottom else 0
             view.onApplyWindowInsets(insets)
         }
+        stereoScreen = com.droiddeck.launcher.stereo.StereoScreens.create(this, stereoHost)
         surfaceView = SurfaceView(this)
         surfaceView.holder.addCallback(this)
         root.addView(surfaceView)
@@ -1163,6 +1169,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         }.apply { addView(sessionOverlay) })
         if (airTriggerInput != null) airTriggerGlow = com.droiddeck.launcher.ui.AirTriggerGlow(this).also { root.addView(it) }
         setContentView(root)
+        if (stereoScreen != null) glassesScope.launch { followOwnPanels() }
         glassesScope.launch { Glasses.state.collect {
             glasses = it
             onGlassesChanged()
@@ -1334,6 +1341,9 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                     cursorImage, cursorHotX, cursorHotY, cursorImageScale)
 
                 if (memoryHud.text.isNotEmpty()) HudText(memoryHud.text, hudColor, hudOpacity)
+                if (com.droiddeck.launcher.stereo.StereoScreens.available && !stereoOutputActive && !loading.visible && !menuOwnsController &&
+                    !pcKeyboardOpen && !achievementsOpen && !inputSettingsOpen && !gestureSettingsOpen)
+                    com.droiddeck.launcher.stereo.StereoScreens.OpenButton { stereoScreen?.open() }
                 if (bottomOutputActive && !loading.visible) SwappedTopPanel()
                 val phonePanel = glassesOutputActive && !loading.visible && !drawerOpen && !pcKeyboardOpen
                 if (phonePanel) GlassesPhonePanel(glasses, steamVrStatus == SteamVr.Status.RUNNING, headTracking)
@@ -3435,6 +3445,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             val flat = immersiveFlatSize ?: SessionState.outputSize
             return if (steamScreenShown()) vrOutputSize(flat) else flat
         }
+        if (stereoScreen?.holder != null) return outputSize()
         if (width <= 0 || height <= 0 || isInPictureInPictureMode) return null
         if (bottomGame != null) return when {
             SessionState.followScreen ->
@@ -3486,6 +3497,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         val panel = panelBounds()
         SessionState.upscaleRatio = maxOf(panel.width(), panel.height()).toFloat() / maxOf(size.first, size.second).coerceAtLeast(1)
         WaylandCompositor.nativeResizeOutput(size.first, size.second)
+        stereoScreen?.resized()
     }
 
     private fun followPortrait(): Boolean = glassesScreen == null && SessionPrefs.portrait(this, SessionState.mode)
@@ -3523,6 +3535,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         surfaceH = 0
         glassesOutputActive = false
         bottomOutputActive = false
+        stereoOutputActive = false
         if (CompositorHost.isStarted) WaylandCompositor.nativeSetCursorComposite(false)
         CompositorHost.detach(holder.surface)
         bottomGame?.takeIf { it.holder === holder }?.let { screen -> uiHandler.post { recoverBottomOutput(screen) } }
@@ -3610,13 +3623,15 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         return minOf(peak, PerfMode.peakRefreshCap(this)) >= PerfMode.BFI_MIN_REFRESH_HZ
     }
 
-    private fun mirrorRefreshLimit(): Int =
-        GlassesRendering.mirrorRefreshLimit(glassesSettings, glasses, glassesScreen != null)
+    private fun mirrorRefreshLimit(): Int {
+        val mirror = GlassesRendering.mirrorRefreshLimit(glassesSettings, glasses, glassesScreen != null)
+        return listOf(mirror, stereoScreen?.maxFps ?: 0).filter { it > 0 }.minOrNull() ?: 0
+    }
 
     // Android holds the window to the Game Mode override while the panel runs faster; the guest paces to the panel,
     // so without this cap every frame past the override is drawn and dropped.
     private fun hostFrameCap(): Int {
-        if (glassesScreen != null || bottomOutputActive) return 0
+        if (stereoOutputActive || glassesScreen != null || bottomOutputActive) return 0
         val display = (if (Build.VERSION.SDK_INT >= 30) display else @Suppress("DEPRECATION") windowManager.defaultDisplay) ?: return 0
         return SessionPrefs.hostFrameCap(display.refreshRate, display.mode.refreshRate)
     }
@@ -3917,6 +3932,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             return
         }
         closeSecondScreen(reset = true)
+        leaveStereoScreen()
         updateGlassesScreen()
         updateHeadTracker()
         Thread({
@@ -6596,7 +6612,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             if (manual) SessionEvents.record("pause.frame_skipped", mapOf("reason" to reason))
             onDone()
         }
-        if (!SessionState.running || pipUi || isInPictureInPictureMode || glassesOutputActive || bottomOutputActive) {
+        if (!SessionState.running || pipUi || isInPictureInPictureMode || stereoOutputActive || glassesOutputActive || bottomOutputActive) {
             return skipped("state running=${SessionState.running} pip=$pipUi glasses=$glassesOutputActive bottom=$bottomOutputActive")
         }
         if (SessionState.suspended && pausedFrame != null) return
@@ -6670,7 +6686,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     private var composedHolds = 0
     private var pauseCaptures = 0
 
-    private fun composedOutputFree() = composedHolds == 0 && pauseCaptures == 0
+    // The screen window has no SurfaceControl of its own for a game to be a layer of.
+    private fun composedOutputFree() = composedHolds == 0 && pauseCaptures == 0 && !stereoOutputActive
     private var mirrorMask: android.view.View? = null
     private var maskedRegion: android.graphics.RectF? = null
     private var maskDim = false
@@ -6991,6 +7008,14 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     override fun onResume() {
         super.onResume()
+        val held = heldThroughPause
+        heldThroughPause = false
+        if (held && resumed) return
+        arrive()
+    }
+
+    /** The viewer is with the session: on this window, or on the screen window while this one is only visible. */
+    private fun arrive() {
         com.droiddeck.launcher.agent.AgentDrawer.attach(agentDrawerHost)
         SessionState.freezeScreen = { uiHandler.post { freezeSession() } }
         com.droiddeck.launcher.agent.AgentAttachments.picking = false
@@ -7068,10 +7093,16 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     override fun onPause() {
+        // The headset pauses this window whenever the screen window has the focus; the session goes on there.
+        heldThroughPause = stereoScreen?.engaged == true && !isFinishing
+        if (!heldThroughPause) depart()
+        super.onPause()
+    }
+
+    private fun depart() {
         SessionState.freezeScreen = null
         uiHandler.removeCallbacks(questSteamVrRequest)
         departureCleanup()
-        super.onPause()
     }
 
     private val questSteamVrRequest = object : Runnable {
@@ -7355,26 +7386,156 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         glassesScreen?.trackingRecovery?.update(trackingRecovery, glasses.sbs)
     }
 
-    private fun outputHolder(): SurfaceHolder = glassesScreen?.holder ?: bottomGame?.holder ?: surfaceView.holder
+    private fun outputHolder(): SurfaceHolder = stereoScreen?.holder ?: glassesScreen?.holder ?: bottomGame?.holder ?: surfaceView.holder
 
     private fun outputView(): SurfaceView = bottomGame?.takeIf { bottomOutputActive }?.surfaceView ?: surfaceView
 
     private fun onOutputAttached(holder: SurfaceHolder) {
         if (holder !== outputHolder()) return
+        stereoOutputActive = stereoScreen?.holder === holder
         glassesOutputActive = glassesScreen?.holder === holder
         bottomOutputActive = bottomGame?.holder === holder
         updateOnScreenPad()
         updatePointerCapture()
         if (bottomOutputActive) bottomRecoveries = 0
-        if (CompositorHost.isStarted) WaylandCompositor.nativeSetCursorComposite(glassesOutputActive || bottomOutputActive)
-        surfaceView.visibility = if (glassesOutputActive || bottomOutputActive) View.INVISIBLE else View.VISIBLE
+        if (CompositorHost.isStarted) WaylandCompositor.nativeSetCursorComposite(stereoOutputActive || glassesOutputActive || bottomOutputActive)
+        surfaceView.visibility = if (stereoOutputActive || glassesOutputActive || bottomOutputActive) View.INVISIBLE else View.VISIBLE
         Log.i(TAG, "compositor output attached: " +
-            if (glassesOutputActive) "glasses display ${glassesScreen?.display?.displayId}"
+            if (stereoOutputActive) "stereo screen window" else if (glassesOutputActive) "glasses display ${glassesScreen?.display?.displayId}"
             else if (bottomOutputActive) "bottom screen display ${bottomGame?.display?.displayId}" else "phone")
         if (pausedFrameWanted) uiHandler.postDelayed({
             if (pausedFrameWanted && pausedFrame == null && resumed) capturePausedFrame()
         }, PAUSED_FRAME_REDRAW_MS)
     }
+
+    private val stereoHost = object : com.droiddeck.launcher.stereo.StereoScreenHost {
+        override fun stereoOutputSize() = outputSize()
+
+        override fun onStereoSurface(holder: SurfaceHolder) {
+            surfaceW = 0
+            surfaceH = 0
+            CompositorHost.detach(null)
+            surfaceCreated(holder)
+            // A game that was a layer of this window is drawn into the picture from here on.
+            if (SessionState.hdr) {
+                WaylandCompositor.nativeSetHdrOutput(false)
+                WaylandCompositor.nativeSetZeroCopy(false)
+            } else if (zeroCopyActive()) WaylandCompositor.nativeSetZeroCopy(composedOutputFree())
+            stereoInSight(true)
+        }
+
+        override fun onStereoSurfaceLost(holder: SurfaceHolder) {
+            surfaceDestroyed(holder)
+            if (CompositorHost.isStarted) WaylandCompositor.nativeWaitSurface(STEREO_DETACH_MS)
+        }
+
+        override fun onStereoChanged() = applyOutputPacing()
+
+        override fun onStereoClosed() = restoreOwnOutput()
+
+        override fun onStereoVisible(visible: Boolean) {
+            if (visible && !resumed) arrive()
+            else if (!visible && resumed) depart()
+            stereoInSight(visible)
+        }
+
+        override fun onStereoPointer(action: Int, x: Float, y: Float, secondary: Boolean) = stereoPointer(action, x, y, secondary)
+        override fun onStereoKey(event: KeyEvent) = dispatchKeyEvent(event)
+        override fun onStereoMotion(event: MotionEvent) = dispatchGenericMotionEvent(event)
+        override fun onStereoText(text: String) { if (CompositorHost.isStarted) WaylandCompositor.textInputCommit(text) }
+        override fun onStereoDelete(before: Int) { if (CompositorHost.isStarted) WaylandCompositor.textInputDelete(before, 0) }
+
+        override fun onStereoMenu() { drawerOpen = true }
+        override fun onStereoSteam() = tapSteamButton()
+        override fun onStereoQuickAccess() = tapQam()
+        override val stereoHasSteam get() = SessionState.mode == SessionService.MODE_STEAM
+    }
+
+    private var heldThroughPause = false
+    private var stereoPointerX = 0f
+    private var stereoPointerY = 0f
+
+    /** Being looked at on the screen window counts as being in front, also where the headset stops this window. */
+    private fun stereoInSight(visible: Boolean) {
+        SessionService.setXrActivityVisible(this, visible)
+        if (visible) padBridge?.setInputEnabled(resumed && !panelOpenHere() && !SessionState.suspended)
+    }
+
+    /** A pinch on the screen window is a finger on the game, or the mouse where the program has taken the pointer. */
+    private fun stereoPointer(action: Int, x: Float, y: Float, secondary: Boolean) {
+        if (!CompositorHost.isStarted || SessionState.suspended) return
+        val px = InputSpace.x(x, 1)
+        val py = InputSpace.y(y, 1)
+        val out = SessionState.outputSize
+        val dx = (x - stereoPointerX) * out.first
+        val dy = (y - stereoPointerY) * out.second
+        stereoPointerX = x
+        stereoPointerY = y
+        val button = if (secondary) PointerGestures.BTN_RIGHT else PointerGestures.BTN_LEFT
+        val locked = programLocksPointer()
+        when (action) {
+            MotionEvent.ACTION_HOVER_MOVE -> if (!locked) WaylandCompositor.nativeSendPointer(1, px, py)
+            MotionEvent.ACTION_DOWN ->
+                if (secondary || locked) {
+                    if (!locked) WaylandCompositor.nativeSendPointer(1, px, py)
+                    heldButtons.set(STEREO_BUTTONS, button, true)
+                } else WaylandCompositor.nativeSendTouch(0, 0, px, py)
+            MotionEvent.ACTION_MOVE ->
+                if (locked) sendSceneDelta(dx, dy)
+                else if (secondary) WaylandCompositor.nativeSendPointer(1, px, py)
+                else WaylandCompositor.nativeSendTouch(1, 0, px, py)
+            else -> {
+                heldButtons.release(STEREO_BUTTONS)
+                if (action == MotionEvent.ACTION_UP) WaylandCompositor.nativeSendTouch(2, 0, px, py)
+                else WaylandCompositor.nativeSendTouch(3, -1, 0, 0)
+            }
+        }
+    }
+
+    /** Takes the picture off the screen window without changing what the viewer chose for the next session. */
+    private fun leaveStereoScreen() {
+        if (stereoScreen?.engaged != true) return
+        stereoScreen?.close(remember = false)
+        restoreOwnOutput()
+    }
+
+    private fun restoreOwnOutput() {
+        stereoOutputActive = false
+        surfaceW = 0
+        surfaceH = 0
+        stereoInSight(false)
+        if (isDestroyed || !::surfaceView.isInitialized) return
+        surfaceView.visibility = View.VISIBLE
+        applyOutputPacing()
+        if (surfaceView.holder.surface?.isValid == true) surfaceCreated(surfaceView.holder)
+        if (SessionState.hdr) {
+            WaylandCompositor.nativeSetHdrOutput(true)
+            WaylandCompositor.nativeSetZeroCopy(true)
+        } else if (zeroCopyActive()) WaylandCompositor.nativeSetZeroCopy(composedOutputFree())
+        // The window was paused behind the screen window all along, and may stay so.
+        if (resumed && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) uiHandler.postDelayed({
+            if (stereoScreen?.engaged != true && resumed && !isDestroyed &&
+                !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) depart()
+        }, STEREO_SETTLE_MS)
+    }
+
+    /** Menus and settings of this window would open behind the picture, so the picture makes way for them and comes back. */
+    private suspend fun followOwnPanels() {
+        androidx.compose.runtime.snapshotFlow {
+            drawerOpen || pcKeyboardOpen || achievementsOpen || inputSettingsOpen || gestureSettingsOpen || loading.visible
+        }.collect { panel ->
+            if (panel && stereoScreen?.engaged == true) {
+                stereoSteppedAside = true
+                leaveStereoScreen()
+            } else if (!panel && stereoSteppedAside) {
+                stereoSteppedAside = false
+                kotlinx.coroutines.delay(STEREO_SETTLE_MS)
+                if (started && !ended && SessionState.running && !panelOpenHere()) stereoScreen?.open()
+            }
+        }
+    }
+
+    private fun panelOpenHere() = drawerOpen || pcKeyboardOpen || achievementsOpen || inputSettingsOpen || gestureSettingsOpen || loading.visible
 
     private fun restorePhoneOutput(screen: GlassesScreen) {
         if (glassesScreen !== screen) return
@@ -7769,6 +7930,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                 settleDualScreenControls()
                 openDualScreenControls()
             }
+            if (started && com.droiddeck.launcher.stereo.StereoPrefs.open(this)) stereoScreen?.open()
         }
     }
 
@@ -7798,6 +7960,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         releaseEvdevMouse()
         if (runtimeRemovalBlocked) { super.onDestroy(); return }
         watching = false
+        stereoScreen?.takeIf { it.engaged }?.let { it.close(remember = false); SessionService.setXrActivityVisible(this, false) }
         releaseDrawerDirection()
         backTaps.cancel()
         if (::pip.isInitialized) pip.destroyed()
@@ -7902,7 +8065,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         finish()
     }
 
-    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode != REQUEST_BLUETOOTH || grantResults.firstOrNull() != android.content.pm.PackageManager.PERMISSION_GRANTED) return
         steamController?.stop()
@@ -7914,6 +8077,9 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         private const val BLUETOOTH_CONNECT = "android.permission.BLUETOOTH_CONNECT"
         private const val REQUEST_BLUETOOTH = 31
         private const val VR_OUTPUT_HEIGHT = 1080
+        private const val STEREO_DETACH_MS = 250
+        private const val STEREO_SETTLE_MS = 1_200L
+        private const val STEREO_BUTTONS = 64
         const val EXTRA_LINK_TASK = "linkTask"
         const val EXTRA_STEAMVR = "steamVr"
         const val EXTRA_PLAYED_GAME = "com.droiddeck.launcher.PLAYED_GAME"

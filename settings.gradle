@@ -23,10 +23,15 @@ dependencyResolutionManagement {
         google()
         mavenCentral()
         maven { url 'https://jitpack.io' }
+        // PICO Spatial SDK, for the pico flavour through :picostereo.
+        maven {
+            url 'https://artifact.bytedance.com/repository/Volcengine'
+            content { includeGroupByRegex 'com\\.pico\\.spatial.*' }
+        }
     }
 }
 
 rootProject.name = "DroidDeck"
 def xrCoreOnly = providers.gradleProperty('xrCoreOnly').getOrElse('false').toBoolean()
 include ':xr-core'
-if (!xrCoreOnly) include ':app', ':shortcuts'
+if (!xrCoreOnly) include ':app', ':shortcuts', ':picostereo'

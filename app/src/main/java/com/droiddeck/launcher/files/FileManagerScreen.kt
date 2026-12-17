@@ -65,8 +65,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshContainer
-import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -198,7 +196,7 @@ fun FileManagerScreen(
     var operationDeterminate by remember { mutableStateOf(false) }
     var operationProgress by remember { mutableFloatStateOf(0f) }
     val listState = rememberLazyListState()
-    val pullState = rememberPullToRefreshState()
+    val pullState = com.droiddeck.launcher.ui.rememberPullRefresh()
 
     var showFavorites by remember { mutableStateOf(false) }
     var favTick by remember { mutableIntStateOf(0) }
@@ -1317,7 +1315,7 @@ fun FileManagerScreen(
                 }
             }
             if (pullState.verticalOffset > 0.5f || pullState.isRefreshing) {
-                PullToRefreshContainer(
+                com.droiddeck.launcher.ui.PullRefreshIndicator(
                     state = pullState,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )

@@ -69,6 +69,8 @@ class App : Application() {
         com.droiddeck.launcher.update.AppUpdates.init(this)
         com.droiddeck.launcher.update.UpdateWatch.sync(this, com.droiddeck.launcher.update.AppUpdates.follow(this, null))
         com.droiddeck.launcher.core.DownloadSource.init(this)
+        com.droiddeck.launcher.input.JoyCon.load(this)
+        com.droiddeck.launcher.stereo.StereoScreens.install(this)
         prefetchAddonPacks()
         GpuClockPin.clearLeftover(this)
         com.droiddeck.launcher.input.UsbMouse.returnLeftover(this)

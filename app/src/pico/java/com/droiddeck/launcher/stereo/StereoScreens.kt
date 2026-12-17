@@ -1,0 +1,81 @@
+package com.droiddeck.launcher.stereo
+
+import android.app.Activity
+import android.app.Application
+import android.os.Bundle
+import android.util.Log
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.droiddeck.launcher.R
+import com.nautymac.picostereo.PicoScreenActivity
+import com.nautymac.picostereo.PicoStereo
+import java.lang.ref.WeakReference
+
+object StereoScreens {
+    /** False where the Spatial SDK does not start; the app is then the ordinary one. */
+    var available = false
+        private set
+
+    private const val TAG = "StereoScreens"
+    private var window = WeakReference<Activity>(null)
+
+    fun install(app: Application) {
+        try {
+            PicoStereo.install(app)
+            available = true
+        } catch (e: Exception) {
+            Log.w(TAG, "no screen window on this system", e)
+        } catch (e: LinkageError) {
+            Log.w(TAG, "no screen window on this system", e)
+        }
+        if (!available) return
+        app.registerActivityLifecycleCallbacks(object : Application.ActivityLifecycleCallbacks {
+            override fun onActivityCreated(activity: Activity, state: Bundle?) {
+                if (activity is PicoScreenActivity) window = WeakReference(activity)
+            }
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
+    }
+
+    fun create(activity: Activity, host: StereoScreenHost): StereoScreen? =
+        if (available) PicoStereoScreen(activity, host) else null
+
+    /** Always in sight while the picture is in the app's own window: the way to the large screen and to 3D. */
+    @Composable
+    fun OpenButton(onClick: () -> Unit) {
+        val shape = RoundedCornerShape(24.dp)
+        Box(Modifier.fillMaxSize().padding(16.dp), contentAlignment = Alignment.TopEnd) {
+            Text(
+                stringResource(R.string.stereo_open), color = Color.White, fontSize = 18.sp,
+                modifier = Modifier.clip(shape).background(Color(0xCC1B2838)).border(1.dp, Color(0x80FFFFFF), shape)
+                    .clickable(role = Role.Button, onClick = onClick).testTag("stereo-open")
+                    .padding(horizontal = 22.dp, vertical = 14.dp),
+            )
+        }
+    }
+
+    /** Width and height of the screen window in its own pixels. */
+    internal fun windowSize(): Pair<Int, Int>? =
+        window.get()?.window?.decorView?.let { view -> (view.width to view.height).takeIf { it.first > 0 && it.second > 0 } }
+}

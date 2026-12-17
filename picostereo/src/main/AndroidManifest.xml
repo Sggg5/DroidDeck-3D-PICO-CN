@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- PICO's own video player carries the headset's 2D-to-3D converter. It is only looked up,
+         never started; without it the screen still works and conversion is simply unavailable. -->
+    <queries>
+        <package android:name="com.picoxr.videoplayer" />
+    </queries>
+
+    <!-- A window taken out of sight is no longer among the app's tasks on PICO OS, so it can only be
+         called back by its number. -->
+    <uses-permission android:name="android.permission.REORDER_TASKS" />
+
+    <application>
+        <!-- The activity behind the stereo screen window. No launchMode: the Spatial SDK
+             manages it. -->
+        <activity
+            android:name="com.nautymac.picostereo.PicoScreenActivity"
+            android:configChanges="screenLayout|screenSize|smallestScreenSize|orientation|keyboard|keyboardHidden|navigation"
+            android:exported="false" />
+
+        <!-- Self-test for the stereo screen: draws a test picture, needs no PC and no file.
+             Exported so it can be started over adb on a headset. -->
+        <activity
+            android:name="com.nautymac.picostereo.PicoStereoTestActivity"
+            android:exported="true"
+            android:label="@string/picostereo_test_title" />
+
+        <!-- What the headset's assistant can have the app do (PicoAssistant). The files are the
+             app's own assets, made by tools/app_functions.py; the schema is AOSP's. -->
+        <service
+            android:name="com.nautymac.picostereo.PicoAssistantService"
+            android:exported="true"
+            android:permission="android.permission.BIND_APP_FUNCTION_SERVICE">
+            <property android:name="android.app.appfunctions" android:value="app_functions.xml" />
+            <property android:name="android.app.appfunctions.schema" android:value="app_functions_schema.xsd" />
+            <property android:name="android.app.appfunctions.v2" android:value="app_functions_v2.xml" />
+            <intent-filter>
+                <action android:name="android.app.appfunctions.AppFunctionService" />
+            </intent-filter>
+        </service>
+    </application>
+
+</manifest>

@@ -40,6 +40,24 @@ object JoyCon {
     private const val BTN_DPAD_RIGHT = 0x223
     private val NO_VR_DEVICES = intArrayOf(PadBridge.NO_CONTROLLER, PadBridge.NO_CONTROLLER)
     private var vrOwner: Any? = null
+
+    private const val FACES_BY_LABEL = "joycon_faces_by_label"
+
+    /** A is the button that says A, on the right, instead of the one where an Xbox pad has its A. */
+    @Volatile var facesByLabel = false
+        internal set
+
+    private fun prefs(context: android.content.Context) =
+        context.getSharedPreferences("joycon", android.content.Context.MODE_PRIVATE)
+
+    fun load(context: android.content.Context) {
+        facesByLabel = prefs(context).getBoolean(FACES_BY_LABEL, false)
+    }
+
+    fun setFacesByLabel(context: android.content.Context, on: Boolean) {
+        facesByLabel = on
+        prefs(context).edit().putBoolean(FACES_BY_LABEL, on).apply()
+    }
     @Volatile private var vrDevices = NO_VR_DEVICES
 
     @JvmStatic
@@ -78,10 +96,10 @@ object JoyCon {
             else -> KeyEvent.KEYCODE_UNKNOWN
         }
         RIGHT -> when (scanCode) {
-            BTN_SOUTH -> KeyEvent.KEYCODE_BUTTON_A
-            BTN_EAST -> KeyEvent.KEYCODE_BUTTON_B
-            BTN_NORTH -> KeyEvent.KEYCODE_BUTTON_Y
-            BTN_WEST -> KeyEvent.KEYCODE_BUTTON_X
+            BTN_SOUTH -> if (facesByLabel) KeyEvent.KEYCODE_BUTTON_B else KeyEvent.KEYCODE_BUTTON_A
+            BTN_EAST -> if (facesByLabel) KeyEvent.KEYCODE_BUTTON_A else KeyEvent.KEYCODE_BUTTON_B
+            BTN_NORTH -> if (facesByLabel) KeyEvent.KEYCODE_BUTTON_X else KeyEvent.KEYCODE_BUTTON_Y
+            BTN_WEST -> if (facesByLabel) KeyEvent.KEYCODE_BUTTON_Y else KeyEvent.KEYCODE_BUTTON_X
             BTN_TR -> KeyEvent.KEYCODE_BUTTON_R1
             BTN_TR2 -> KeyEvent.KEYCODE_BUTTON_R2
             BTN_START -> KeyEvent.KEYCODE_BUTTON_START

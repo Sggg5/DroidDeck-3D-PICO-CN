@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-sdk tools:overrideLibrary="com.nautymac.picostereo" />
+
+    <application>
+        <!-- The voice assistant's list of actions (assistant.json) is not written for this app. -->
+        <service android:name="com.nautymac.picostereo.PicoAssistantService" tools:node="remove" />
+    </application>
+</manifest>

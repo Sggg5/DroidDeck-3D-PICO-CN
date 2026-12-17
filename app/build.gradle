@@ -34,6 +34,11 @@ if (vitureSdkDir) {
     }
 }
 
+// On a PC without Docker, Rust and the pinned NDK, the parts this branch does not change come from the official
+// release APK of the same commit (tools/pico/unpack_release.py).
+def releaseParts = rootProject.file('.pico-release')
+def useReleaseParts = releaseParts.isDirectory()
+
 def gitValue = { List<String> arguments ->
     try {
         def output = providers.exec {
@@ -100,10 +105,16 @@ def trackingPack = rootProject.file('tools/packs/tracking/release.env').readLine
 def prootPackPin = rootProject.file('tools/packs/proot/release.env').readLines()
     .findAll { it.contains('=') && !it.startsWith('#') }
     .collectEntries { def kv = it.split('=', 2); [(kv[0].trim()): kv[1].trim()] }
+def releasePacks = new Properties()
+if (useReleaseParts) releasePacks.load(new StringReader(rootProject.file('tools/pico/release-packs.properties').text))
 def addonPacks = ['proot', 'directaudio', 'tracking', 'xbox', 'comet', 'butler', 'powervr', 'ubisoft', 'rockstar', 'dirt', 'epic', 'upscale'].collectEntries { name ->
     def pack = file("build/packs/${name}.tar.zst")
     if (!pack.isFile()) {
         if (ciBuild && !unitTestsOnly) throw new GradleException("Add-on pack ${pack} is missing: run tools/packs/build.sh app/build/packs")
+        if (releasePacks[name]) {
+            def pin = releasePacks[name].split(' ')
+            return [(name): [sha256: pin[0], size: pin[1] as long]]
+        }
         if (name == 'proot' && prootPackPin.PROOT_PACK_SHA256) {
             return [(name): [sha256: prootPackPin.PROOT_PACK_SHA256, size: (prootPackPin.PROOT_PACK_SIZE ?: '0') as long]]
         }
@@ -133,7 +144,7 @@ def variantSuffixes = rootProject.file('tools/release/variants.txt').readLines()
 
 android {
     namespace 'com.droiddeck.launcher'
-    compileSdk 34
+    compileSdk 36
     ndkVersion project.findProperty('ndkVersion') ?: providers.fileContents(rootProject.layout.projectDirectory.file('tools/ci/toolchains.env'))
         .asText.get().readLines().find { it.startsWith('CI_ANDROID_NDK_VERSION=') }.split('=', 2)[1].trim()
 
@@ -177,10 +188,27 @@ android {
         }
     }
 
-    externalNativeBuild {
+    if (!useReleaseParts) externalNativeBuild {
         cmake {
             path 'src/main/cpp/CMakeLists.txt'
             version '3.22.1'
+        }
+    }
+
+    flavorDimensions = ['device']
+    productFlavors {
+        standard {
+            dimension 'device'
+            isDefault = true
+        }
+        // PICO OS 6 headsets: the game picture on a screen window that shows each eye its own half.
+        pico {
+            dimension 'device'
+            applicationIdSuffix '.pico'
+            versionNameSuffix '-pico.1'
+            // The Spatial SDK asks for 35; the app targets 34, and every headset with PICO OS 6 has 36.
+            // -PpicoMinSdk=26 lets Robolectric run the tests that pick an older Android.
+            minSdk((project.findProperty('picoMinSdk') ?: '34') as int)
         }
     }
 
@@ -226,6 +254,8 @@ android {
         jniLibs {
             useLegacyPackaging = true
             pickFirsts += ['**/libtermux.so']
+            // The release's libraries were built against its own, newer C++ runtime.
+            if (useReleaseParts) pickFirsts += ['**/libc++_shared.so']
             excludes += ['**/libproot.so', '**/libopencv_java4.so', '**/libmediapipe_tasks_jni.so']
         }
     }
@@ -351,13 +381,13 @@ def verifyRuntimeInputs = tasks.register('verifyRuntimeInputs', Exec) {
     commandLine([pythonExecutable, 'tools/release/runtime_inputs.py', 'verify'] + (allowStale ? ['--allow-stale-sources'] : []))
 }
 tasks.configureEach { task ->
-    if (task.name in ['packageDebug', 'packageRelease']) task.dependsOn(verifyRuntimeInputs)
+    if (!useReleaseParts && task.name ==~ /package(Standard|Pico)(Debug|Release)/) task.dependsOn(verifyRuntimeInputs)
 }
 
 def rustCrateDir = layout.projectDirectory.dir('src/main/rust/stores')
 def rustJniLibsDir = layout.buildDirectory.dir('rustJniLibs')
 def skipRust = (project.findProperty('skipRust')
-    ?: localBuildOptions.getProperty('droiddeck.skipRust', 'false')).toString().toBoolean()
+    ?: localBuildOptions.getProperty('droiddeck.skipRust', 'false')).toString().toBoolean() || useReleaseParts
 def buildRustStores = tasks.register('buildRustStores', Exec) {
     description = 'Cross-compiles the store download engines (libdroiddeckstores.so) with cargo-ndk.'
     onlyIf { !skipRust }
@@ -374,7 +404,7 @@ def buildRustStores = tasks.register('buildRustStores', Exec) {
     workingDir rustCrateDir
     def cargoBin = "${System.getProperty('user.home')}/.cargo/bin"
     environment 'PATH', "${cargoBin}${File.pathSeparator}${System.getenv('PATH')}"
-    environment 'ANDROID_NDK_HOME', android.ndkDirectory.absolutePath
+    if (!skipRust) environment 'ANDROID_NDK_HOME', android.ndkDirectory.absolutePath
     environment 'CARGO_TERM_COLOR', 'never'
     if (!skipRust) environment 'RUSTC', providers.exec {
         commandLine 'rustup', 'which', '--toolchain', 'stable', 'rustc'
@@ -386,6 +416,7 @@ def buildRustStores = tasks.register('buildRustStores', Exec) {
 if (!skipRust) android.sourceSets.main.jniLibs.srcDir(rustJniLibsDir)
 tasks.named('preBuild').configure { dependsOn(buildRustStores) }
 
+if (!useReleaseParts) {
 def maliBridgeDir = rootProject.file('external/MaliBridge')
 def vkbridgeJniLibsDir = layout.buildDirectory.dir('vkbridgeJniLibs')
 def buildVkBridgeServer = tasks.register('buildVkBridgeServer', Exec) {
@@ -400,8 +431,33 @@ def buildVkBridgeServer = tasks.register('buildVkBridgeServer', Exec) {
 }
 android.sourceSets.main.jniLibs.srcDir(vkbridgeJniLibsDir)
 tasks.named('preBuild').configure { dependsOn(buildVkBridgeServer) }
+}
+
+if (useReleaseParts) {
+    tasks.matching { it.name in ['stageSessionScripts', 'stageRuntimeAssets', 'stageShortcuts', 'verifyRuntimeInputs'] }
+        .configureEach { enabled = false }
+    android.sourceSets.main.assets.setSrcDirs([new File(releaseParts, 'assets')])
+    android.sourceSets.main.jniLibs.setSrcDirs([new File(releaseParts, 'jniLibs')])
+}
+
+// The Spatial SDK brings its own builds of these Compose modules; the stock ones clash with them.
+configurations.matching { it.name.toLowerCase().startsWith('pico') }.configureEach {
+    exclude group: 'androidx.compose.ui', module: 'ui'
+    exclude group: 'androidx.compose.ui', module: 'ui-graphics'
+    exclude group: 'androidx.compose.ui', module: 'ui-text'
+    exclude group: 'androidx.compose.foundation', module: 'foundation'
+}
 
 dependencies {
+    picoImplementation project(':picostereo')
+    // The versions :picostereo gets from com.pico.spatial:bom:6.3.4.
+    picoImplementation 'com.pico.spatial.ui:ui:2.2.3'
+    picoImplementation 'com.pico.spatial.ui:ui-graphics:2.2.3'
+    picoImplementation 'com.pico.spatial.ui:ui-text:2.2.3'
+    picoImplementation 'com.pico.spatial.ui.foundation:foundation:2.2.3'
+    // Material of the time of PICO's Compose (1.10): the older one's ripple makes every clickable throw there.
+    picoImplementation 'androidx.compose.material3:material3:1.4.0'
+    picoImplementation 'androidx.compose.material:material-ripple:1.10.4'
     implementation project(':xr-core')
     implementation "org.opencv:opencv:${trackingPack.OPENCV_VERSION}"
     implementation 'org.khronos.openxr:openxr_loader_for_android:1.1.49'
