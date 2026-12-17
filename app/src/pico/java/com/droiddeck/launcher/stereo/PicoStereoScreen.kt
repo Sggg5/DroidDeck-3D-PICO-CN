@@ -45,6 +45,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             .onFailure { Log.w(TAG, "could not open the screen window", it) }
             .getOrNull()
         screen = opened
+        StereoScreens.engaged = opened != null
         if (opened == null) {
             host.onStereoClosed()
             return
@@ -60,6 +61,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
         releasePointer()
         dropSurface()
         screen = null
+        StereoScreens.engaged = false
         closing.close()
     }
 
@@ -115,6 +117,8 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             holder = ready
             host.onStereoSurface(ready)
             host.onStereoChanged()
+            // PICO OS leaves the session's own, now empty, window open behind the picture.
+            screen?.hideApp(activity)
         }
 
         override fun onSurfaceLost() = dropSurface()
@@ -124,6 +128,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             releasePointer()
             dropSurface()
             screen = null
+            StereoScreens.engaged = false
             StereoPrefs.setOpen(activity, false)
             host.onStereoClosed()
         }

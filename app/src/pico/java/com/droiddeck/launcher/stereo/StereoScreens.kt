@@ -1,6 +1,7 @@
 package com.droiddeck.launcher.stereo
 
 import android.app.Activity
+import android.app.ActivityManager
 import android.app.Application
 import android.os.Bundle
 import android.util.Log
@@ -23,6 +24,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.droiddeck.launcher.R
+import com.droiddeck.launcher.SessionActivity
 import com.nautymac.picostereo.PicoScreenActivity
 import com.nautymac.picostereo.PicoStereo
 import java.lang.ref.WeakReference
@@ -34,6 +36,9 @@ object StereoScreens {
 
     private const val TAG = "StereoScreens"
     private var window = WeakReference<Activity>(null)
+
+    /** The session's picture is on the screen window. */
+    internal var engaged = false
 
     fun install(app: Application) {
         try {
@@ -49,13 +54,40 @@ object StereoScreens {
             override fun onActivityCreated(activity: Activity, state: Bundle?) {
                 if (activity is PicoScreenActivity) window = WeakReference(activity)
             }
-            override fun onActivityStarted(activity: Activity) = Unit
-            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityStarted(activity: Activity) {
+                if (activity !is PicoScreenActivity && activity !is SessionActivity) home = WeakReference(activity)
+            }
+            override fun onActivityResumed(activity: Activity) {
+                if (activity is SessionActivity) putHomeAway(activity)
+            }
             override fun onActivityPaused(activity: Activity) = Unit
-            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) {
+                if (activity is SessionActivity && !engaged) bringHomeBack(activity)
+            }
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
-            override fun onActivityDestroyed(activity: Activity) = Unit
+            override fun onActivityDestroyed(activity: Activity) {
+                if (activity is SessionActivity && activity.isFinishing) bringHomeBack(activity)
+            }
         })
+    }
+
+    // On a phone the session covers the rest of the app; PICO OS gives every task a window of its own and
+    // leaves them all open, so the one with the library has to be taken away and brought back by hand.
+    private var home = WeakReference<Activity>(null)
+    private var homeAway = false
+
+    private fun putHomeAway(session: Activity) {
+        val other = home.get() ?: return
+        if (homeAway || other.isFinishing || other.taskId == session.taskId) return
+        homeAway = other.moveTaskToBack(true)
+    }
+
+    private fun bringHomeBack(session: Activity) {
+        if (!homeAway) return
+        homeAway = false
+        val task = home.get()?.takeIf { !it.isFinishing }?.taskId ?: return
+        runCatching { session.getSystemService(ActivityManager::class.java).moveTaskToFront(task, 0) }
+            .onFailure { Log.w(TAG, "the app's first window stays away until its icon is used", it) }
     }
 
     fun create(activity: Activity, host: StereoScreenHost): StereoScreen? =

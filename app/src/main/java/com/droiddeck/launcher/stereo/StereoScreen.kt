@@ -80,7 +80,9 @@ object StereoPrefs {
 
     private fun prefs(context: Context) = context.getSharedPreferences("stereo_screen", Context.MODE_PRIVATE)
 
-    fun layout(context: Context): StereoLayout = StereoLayout.of(prefs(context).getString(LAYOUT, null))
+    /** A flat game through the headset's converter until something else is picked: the screen is opened for 3D. */
+    fun layout(context: Context): StereoLayout =
+        prefs(context).getString(LAYOUT, null)?.let(StereoLayout::of) ?: StereoLayout.CONVERT
     fun setLayout(context: Context, layout: StereoLayout) = prefs(context).edit().putString(LAYOUT, layout.id).apply()
 
     /** The viewer was on the screen window last time, so the next session goes there by itself. */

@@ -1077,6 +1077,8 @@ internal fun GameZoomRow(
     val pal = LocalPalette.current
     val colors = MaterialTheme.colorScheme
 
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
+
     fun chooseDetent(index: Int) {
         val next = GAME_ZOOM_MIN + index.coerceIn(0, GAME_ZOOM_INTERVALS) * GAME_ZOOM_STEP
         if (next != percent) onZoom(next / 100f)
@@ -1105,6 +1107,12 @@ internal fun GameZoomRow(
                     val delta = when (event.key) {
                         Key.DirectionLeft -> if (rtl) 1 else -1
                         Key.DirectionRight -> if (rtl) -1 else 1
+                        // Newer Material sliders take these as a change of value, and a gamepad could not leave.
+                        Key.DirectionUp, Key.DirectionDown -> {
+                            if (event.type == KeyEventType.KeyDown) focus.moveFocus(if (event.key == Key.DirectionUp)
+                                androidx.compose.ui.focus.FocusDirection.Up else androidx.compose.ui.focus.FocusDirection.Down)
+                            return@onPreviewKeyEvent true
+                        }
                         else -> return@onPreviewKeyEvent false
                     }
                     if (event.type == KeyEventType.KeyDown && event.nativeKeyEvent.repeatCount == 0) {

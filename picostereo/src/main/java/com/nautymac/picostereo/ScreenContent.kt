@@ -22,6 +22,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -71,7 +74,7 @@ private fun dimensionMode(screen: PicoScreen): VideoDimensionMode =
 internal fun ScreenRoot() {
     val screen = ScreenHub.current
     PicoTheme {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black).picturePointer(screen)) {
+        Box(modifier = Modifier.fillMaxSize().backing(screen).picturePointer(screen)) {
             if (screen != null) {
                 KeyboardTarget(screen)
                 key(screen, screen.generation) { StereoPanel(screen, Modifier.fillMaxSize()) }
@@ -82,6 +85,28 @@ internal fun ScreenRoot() {
         }
     }
 }
+
+/**
+ * Black under the picture only. A picture of another shape than the window would otherwise have a
+ * larger black window with round corners showing behind it.
+ */
+private fun Modifier.backing(screen: PicoScreen?): Modifier =
+    if (screen == null) background(Color.Black)
+    else
+        drawBehind {
+            val picture =
+                if (screen.panel != null) {
+                    PictureArea.besidePanel(
+                        size.width, size.height, screen.aspect, PANEL_SPACE.toPx(), TOGETHER.toPx())
+                } else {
+                    PictureArea.whole(size.width, size.height, screen.aspect)
+                }
+            drawRect(
+                Color.Black,
+                Offset(picture.left, picture.top),
+                Size(picture.width, picture.height),
+            )
+        }
 
 /**
  * Reports pinches on the picture to the screen's owner, as fractions of the picture.
@@ -293,13 +318,16 @@ private class ScreenPipeline(private val context: Context, private val screen: P
 
 /** Brings the window to the size asked for, and takes note when the viewer pulls at it. */
 @Composable
-private fun KeepSize(screen: PicoScreen, width: Float) {
+private fun KeepSize(screen: PicoScreen, width: Float, height: Float) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    LaunchedEffect(screen, screen.wantedWidth) {
-        if (kotlin.math.abs(screen.windowWidth.value - screen.wantedWidth) < 8f) return@LaunchedEffect
+    // The window has the picture's own shape: what is left over would show as a dark edge behind it.
+    val aspect = screen.aspect
+    LaunchedEffect(screen, screen.wantedWidth, aspect) {
+        val shaped = kotlin.math.abs(height - width / aspect) < 8f
+        if (shaped && kotlin.math.abs(screen.windowWidth.value - screen.wantedWidth) < 8f) return@LaunchedEffect
         val w = with(density) { screen.wantedWidth.dp.roundToPx() }
-        val done = SpatialContainerUtils.resizeCurrentWindowContainer(context, w, w * 9 / 16)
+        val done = SpatialContainerUtils.resizeCurrentWindowContainer(context, w, (w / aspect).toInt())
         Log.i(PicoStereo.TAG, "window to ${screen.wantedWidth}dp: $done")
     }
     LaunchedEffect(screen, width) {
@@ -316,7 +344,7 @@ private fun StereoPanel(screen: PicoScreen, modifier: Modifier = Modifier) {
     BoxWithConstraints(modifier = modifier) {
         val windowWidth = maxWidth
         SideEffect { screen.windowWidth = windowWidth }
-        KeepSize(screen, windowWidth.value)
+        KeepSize(screen, windowWidth.value, maxHeight.value)
         val areaWidth = converter.dpToLength(maxWidth, LengthUnit.Meters)
         val areaHeight = converter.dpToLength(maxHeight, LengthUnit.Meters)
         // The picture makes room for the panel, so that the two never lie over each other.
