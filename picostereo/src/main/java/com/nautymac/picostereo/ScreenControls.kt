@@ -7,10 +7,12 @@ import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -59,6 +61,9 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 private const val BAR_HIDE_MS = 8_000L
+
+/** Time to look at what a choice has done before making another. */
+private const val PAGE_HIDE_MS = 20_000L
 private const val MESSAGE_MS = 4_000L
 
 /** Room for "123 / 4567" and a name of some twenty letters. */
@@ -81,8 +86,8 @@ internal fun ScreenControls(screen: PicoScreen) {
     val panel = screen.panel
     LaunchedEffect(screen.barShown, screen.barUses, screen.barHeld, panel, screen.barMode) {
         if (screen.barShown && !screen.barHeld && panel == null) {
-            delay(BAR_HIDE_MS)
-            screen.barShown = false
+            delay(if (screen.page == null) BAR_HIDE_MS else PAGE_HIDE_MS)
+            screen.foldBar()
         }
     }
     when {
@@ -100,15 +105,15 @@ private fun UnderPicture(content: @Composable RowScope.() -> Unit) {
     Augment(
         anchor = NormalizedPoint3D.BottomFront,
         alignment = AugmentContentAlignment.TopCenter,
-        offset = DpOffset3D(0.dp, 20.dp, 0.dp),
-        cornerRadius = 36.dp,
+        offset = DpOffset3D(0.dp, 10.dp, 0.dp),
+        cornerRadius = 26.dp,
         // Pinches still land. The focus stays with the screen window, which is where keys, a
         // gamepad and the on-screen keyboard are passed on from.
         focusable = false,
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )
@@ -127,6 +132,11 @@ private fun Handle(screen: PicoScreen) {
 
 @Composable
 private fun Bar(screen: PicoScreen) {
+    val page = screen.page
+    if (page != null) {
+        Page(screen, page)
+        return
+    }
     UnderPicture {
         screen.barLeading.forEach { BarButton(it) { screen.barUses++ } }
         val text = screen.timeText
@@ -149,6 +159,27 @@ private fun Bar(screen: PicoScreen) {
 }
 
 @Composable
+private fun Page(screen: PicoScreen, groups: List<PicoGroup>) {
+    UnderPicture {
+        BarButton(
+            PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, { screen.closePage() })
+        )
+        groups.forEach { group ->
+            Box(Modifier.padding(horizontal = 6.dp).size(1.dp, 20.dp).background(PicoTheme.colorScheme.labelSecondary))
+            if (group.label.isNotEmpty()) {
+                Text(
+                    text = group.label,
+                    style = PicoTheme.typography.bodySmall,
+                    color = PicoTheme.colorScheme.labelSecondary,
+                    maxLines = 1,
+                )
+            }
+            group.buttons.forEach { BarButton(it) { screen.barUses++ } }
+        }
+    }
+}
+
+@Composable
 private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
     val foreground =
         if (button.selected) PicoTheme.colorScheme.labelPrimaryLight else PicoTheme.colorScheme.labelPrimary
@@ -160,11 +191,13 @@ private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
     if (button.showLabel) {
         Button(
             onClick = click,
-            size = ButtonDefaults.Regular,
+            size = ButtonDefaults.Small,
             colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground),
-            leadingIcon = {
-                Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(24.dp))
-            },
+            leadingIcon =
+                if (button.icon == 0) null
+                else {
+                    { Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(18.dp)) }
+                },
         ) {
             Text(button.label)
         }
@@ -173,11 +206,11 @@ private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
         IconButton(
             onClick = { hold?.click() ?: click() },
             modifier = hold?.modifier ?: Modifier,
-            size = IconButtonDefaults.Regular,
+            size = IconButtonDefaults.Small,
             colors =
                 IconButtonDefaults.iconButtonColors(containerColor = background, contentColor = foreground),
         ) {
-            Icon(painterResource(button.icon), contentDescription = button.label, modifier = Modifier.size(28.dp))
+            Icon(painterResource(button.icon), contentDescription = button.label, modifier = Modifier.size(20.dp))
         }
     }
 }

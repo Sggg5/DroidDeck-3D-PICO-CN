@@ -35,6 +35,9 @@ class PicoStereoTestActivity : Activity() {
 
     // For the controls (--es bar handle: the bar a PC stream has).
     private var handleBar = false
+
+    /** --es bar hold: the bar a game has, with a page of choices. */
+    private var holdBar = false
     private var playing = true
     private var depth = 3
     private var swapped = false
@@ -68,7 +71,8 @@ class PicoStereoTestActivity : Activity() {
         column.addView(button(R.string.picostereo_test_make_mono) { makeClip("mono") })
         column.addView(button(R.string.picostereo_test_close) { finish() })
         setContentView(column)
-        handleBar = intent.getStringExtra("bar") == "handle"
+        holdBar = intent.getStringExtra("bar") == "hold"
+        handleBar = holdBar || intent.getStringExtra("bar") == "handle"
         intent.getStringExtra("mode")?.let { start(it) }
         intent.getStringExtra("make")?.let { makeClip(it) }
     }
@@ -173,15 +177,32 @@ class PicoStereoTestActivity : Activity() {
                 },
             )
         val keyboard = PicoButton(PicoIcons.KEYBOARD, "Keyboard", handleBar, { screen.toggleKeyboard() })
-        val settings = PicoButton(PicoIcons.SETTINGS, "Settings", true, { showPanel() })
+        val settings = PicoButton(PicoIcons.SETTINGS, "Settings", true, { if (holdBar) showPage() else showPanel() })
         screen.setBar(
-            if (handleBar) PicoScreen.BAR_HANDLE else PicoScreen.BAR_AUTO_HIDE,
+            when {
+                holdBar -> PicoScreen.BAR_HOLD
+                handleBar -> PicoScreen.BAR_HANDLE
+                else -> PicoScreen.BAR_AUTO_HIDE
+            },
             listOf(PicoButton(PicoIcons.BACK, "Back", true, { finish() }), play),
             listOf(keyboard, settings),
         )
         if (!handleBar) {
             screen.setTimeline(754_000, 4_800_000) { screen.setTimeline(it, 4_800_000, null) }
         }
+    }
+
+    private fun showPage() {
+        screen?.showPage(
+            listOf(
+                PicoGroup("", listOf("2D", "2D→3D", "Side by side").map { PicoButton(0, it, true, {}, it == "2D") }),
+                PicoGroup(
+                    "Depth",
+                    (1..3).map { PicoButton(0, it.toString(), true, { depth = it; showPage() }, it == depth) },
+                ),
+            )
+        )
+        Log.i(PicoStereo.TAG, "self-test: page, depth $depth")
     }
 
     private fun showPanel() {

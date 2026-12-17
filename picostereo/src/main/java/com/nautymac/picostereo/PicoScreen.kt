@@ -138,6 +138,13 @@ class PicoScreen internal constructor(
          * already mean something else (a click on the PC), so they cannot open the bar.
          */
         const val BAR_HANDLE = 2
+
+        /**
+         * Nothing under the picture until the viewer holds a pinch on it: even one button there
+         * takes its height from the picture, and a large one is pushed up. The bar goes away by
+         * itself or with a pinch on the picture, which then does nothing else.
+         */
+        const val BAR_HOLD = 3
     }
 
     internal var config by mutableStateOf(config)
@@ -317,7 +324,7 @@ class PicoScreen internal constructor(
      * What the bar under the picture holds: buttons, the timeline if [setTimeline] was called,
      * then more buttons. Calling it again with new buttons does not bring a hidden bar back.
      *
-     * @param mode [BAR_NONE], [BAR_AUTO_HIDE] or [BAR_HANDLE]
+     * @param mode [BAR_NONE], [BAR_AUTO_HIDE], [BAR_HANDLE] or [BAR_HOLD]
      */
     fun setBar(mode: Int, leading: List<PicoButton>, trailing: List<PicoButton>) =
         PicoStereo.runOnMain {
@@ -326,6 +333,45 @@ class PicoScreen internal constructor(
             barLeading = leading
             barTrailing = trailing
         }
+
+    /** Takes the place of the bar's own buttons, in the same line. Null for the bar itself. */
+    internal var page by mutableStateOf<List<PicoGroup>?>(null)
+        private set
+
+    /** Shows [groups] in the bar instead of its buttons, with a way back before them. */
+    fun showPage(groups: List<PicoGroup>) =
+        PicoStereo.runOnMain {
+            page = groups
+            barShown = true
+            barUses++
+        }
+
+    fun closePage() =
+        PicoStereo.runOnMain {
+            page = null
+            barUses++
+        }
+
+    val isPageOpen: Boolean
+        get() = page != null
+
+    internal fun foldBar() {
+        barShown = false
+        page = null
+    }
+
+    /** The viewer held a pinch on the picture. */
+    internal fun heldPicture() {
+        ScreenSize.holdKnown(appContext)
+        page = null
+        barShown = true
+        barUses++
+    }
+
+    /** Says how the bar is called up, until the viewer has done it once. */
+    fun explainHold() {
+        if (!ScreenSize.isHoldKnown(appContext)) showMessage(appContext.getString(R.string.picostereo_hold))
+    }
 
     /** Keeps the bar in view for as long as [held] is true. */
     fun holdBar(held: Boolean) =
@@ -338,7 +384,7 @@ class PicoScreen internal constructor(
     /** Shows or hides the bar. */
     fun toggleBar() =
         PicoStereo.runOnMain {
-            barShown = !barShown
+            if (barShown) foldBar() else barShown = true
             barUses++
         }
 

@@ -39,6 +39,14 @@ internal object ScreenSize {
     fun save(context: Context, width: Int) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY, width).apply()
 
+    private const val KEY_HOLD = "hold_known"
+
+    fun isHoldKnown(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean(KEY_HOLD, false)
+
+    fun holdKnown(context: Context) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_HOLD, true).apply()
+
     /** The next size from [width] on, which may be one the viewer pulled it to by hand. */
     fun step(width: Float, steps: Int): Int {
         var at = width.toInt()

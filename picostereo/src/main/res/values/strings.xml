@@ -3,6 +3,7 @@
     <string name="picostereo_back">Back</string>
     <string name="picostereo_close">Close</string>
     <string name="picostereo_menu">Menu</string>
+    <string name="picostereo_hold">Hold a pinch on the picture for a second to get the menu.</string>
     <string name="picostereo_less">Less</string>
     <string name="picostereo_more">More</string>
     <string name="picostereo_physical_keyboard">A physical keyboard is connected, so the on-screen one stays away. Type on the physical one.</string>

@@ -3,6 +3,7 @@ package com.nautymac.picostereo
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import android.view.MotionEvent
 import android.view.Surface
@@ -119,6 +120,11 @@ private fun Modifier.backing(screen: PicoScreen?): Modifier =
  * ordinary pointer on the window, so this is plain pointer handling. Events are read on the
  * way down to the children, because the panel's view sits on top of this area.
  */
+private const val HOLD_PICTURE_MS = 900L
+
+/** A hand in the air is never quite still. Further than this it is dragging something. */
+private val HOLD_STILL = 28.dp
+
 private fun Modifier.picturePointer(screen: PicoScreen?): Modifier {
     if (screen == null) return this
     return pointerInput(screen, screen.generation) {
@@ -147,12 +153,34 @@ private fun Modifier.picturePointer(screen: PicoScreen?): Modifier {
                 return@awaitEachGesture
             }
             // A pinch that goes to the PC also says the viewer is done with the bar.
-            if (screen.barMode == PicoScreen.BAR_HANDLE) screen.barShown = false
+            if (screen.barMode == PicoScreen.BAR_HANDLE) screen.foldBar()
+            val hold = screen.barMode == PicoScreen.BAR_HOLD
+            if (hold && screen.barShown) {
+                // With choices in sight a glance that misses them must not click in the game.
+                screen.foldBar()
+                return@awaitEachGesture
+            }
+            val since = SystemClock.uptimeMillis()
+            var still = true
             screen.dispatchTouch(MotionEvent.ACTION_DOWN, fractionX(start.x), fractionY(start.y))
             var last = start
             while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val event =
+                    if (hold && still) {
+                        val left = HOLD_PICTURE_MS - (SystemClock.uptimeMillis() - since)
+                        withTimeoutOrNull(left.coerceAtLeast(1L)) {
+                            awaitPointerEvent(PointerEventPass.Initial)
+                        }
+                    } else {
+                        awaitPointerEvent(PointerEventPass.Initial)
+                    }
+                if (event == null) {
+                    screen.dispatchTouch(MotionEvent.ACTION_CANCEL, fractionX(last.x), fractionY(last.y))
+                    screen.heldPicture()
+                    break
+                }
                 val change = event.changes.firstOrNull { it.id == down.id }
+                if (change != null && (change.position - start).getDistance() > HOLD_STILL.toPx()) still = false
                 if (change == null) {
                     screen.dispatchTouch(MotionEvent.ACTION_CANCEL, fractionX(last.x), fractionY(last.y))
                     break
