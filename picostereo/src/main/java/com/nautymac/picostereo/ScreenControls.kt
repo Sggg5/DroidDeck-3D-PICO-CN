@@ -63,7 +63,7 @@ import java.util.Locale
 private const val BAR_HIDE_MS = 8_000L
 
 /** Time to look at what a choice has done before making another. */
-private const val PAGE_HIDE_MS = 20_000L
+private const val PAGE_HIDE_MS = 12_000L
 private const val MESSAGE_MS = 4_000L
 
 /** Room for "123 / 4567" and a name of some twenty letters. */
@@ -86,7 +86,7 @@ internal fun ScreenControls(screen: PicoScreen) {
     val panel = screen.panel
     LaunchedEffect(screen.barShown, screen.barUses, screen.barHeld, panel, screen.barMode) {
         if (screen.barShown && !screen.barHeld && panel == null) {
-            delay(if (screen.page == null) BAR_HIDE_MS else PAGE_HIDE_MS)
+            delay(if (screen.page == null && screen.barGroups.isEmpty()) BAR_HIDE_MS else PAGE_HIDE_MS)
             screen.foldBar()
         }
     }
@@ -133,8 +133,8 @@ private fun Handle(screen: PicoScreen) {
 @Composable
 private fun Bar(screen: PicoScreen) {
     val page = screen.page
-    if (page != null) {
-        Page(screen, page)
+    if (page != null || screen.barGroups.isNotEmpty()) {
+        Groups(screen, page ?: screen.barGroups, back = page != null)
         return
     }
     UnderPicture {
@@ -159,13 +159,21 @@ private fun Bar(screen: PicoScreen) {
 }
 
 @Composable
-private fun Page(screen: PicoScreen, groups: List<PicoGroup>) {
+private fun Groups(screen: PicoScreen, groups: List<PicoGroup>, back: Boolean) {
     UnderPicture {
-        BarButton(
-            PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, { screen.closePage() })
-        )
-        groups.forEach { group ->
-            Box(Modifier.padding(horizontal = 6.dp).size(1.dp, 20.dp).background(PicoTheme.colorScheme.labelSecondary))
+        if (back) {
+            BarButton(
+                PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, { screen.closePage() })
+            )
+        }
+        groups.forEachIndexed { index, group ->
+            if (back || index > 0) {
+                Box(
+                    Modifier.padding(horizontal = 6.dp)
+                        .size(1.dp, 20.dp)
+                        .background(PicoTheme.colorScheme.labelSecondary)
+                )
+            }
             if (group.label.isNotEmpty()) {
                 Text(
                     text = group.label,

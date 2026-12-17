@@ -3,13 +3,12 @@
     <string name="app_name">DroidDeck 3D</string>
     <string name="stereo_open">3D screen</string>
     <string name="stereo_back">Back</string>
-    <string name="stereo_3d">3D</string>
     <string name="stereo_steam">Steam</string>
     <string name="stereo_quick_access">Quick access</string>
     <string name="stereo_keyboard">Keyboard</string>
     <string name="stereo_right_click">Right click</string>
     <string name="stereo_right_click_hint">The next pinch on the picture is a right click.</string>
-    <string name="stereo_menu">DroidDeck menu</string>
+    <string name="stereo_menu">Menu</string>
     <string name="stereo_flat">2D</string>
     <string name="stereo_convert">2D→3D</string>
     <string name="stereo_sbs">Side by side</string>
@@ -29,5 +28,6 @@
     <string name="stereo_more">More</string>
     <string name="stereo_smaller">Smaller</string>
     <string name="stereo_larger">Larger</string>
+    <string name="stereo_window">Screen</string>
     <string name="stereo_failed">The 3D screen could not be opened. The picture stays in this window.</string>
 </resources>

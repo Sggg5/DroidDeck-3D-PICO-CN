@@ -87,7 +87,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
         StereoPrefs.setLayout(activity, wanted)
         rebuildIfNeeded(force = converting != wasConverting)
         host.onStereoChanged()
-        showLayouts()
+        updateBar()
     }
 
     /** The eye layout can change on the surface as it is; its size, its shape and the converter cannot. */
@@ -148,7 +148,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             activity.window.decorView.post {
                 if (!engaged) return@post
                 host.onStereoChanged()
-                if (screen?.isPageOpen == true) showLayouts()
+                updateBar()
             }
             return true
         }
@@ -206,25 +206,49 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
 
     private fun text(id: Int) = activity.getString(id)
 
-    /** Out of sight until a pinch is held on the picture; a short one belongs to the game. */
+    /**
+     * Out of sight until a pinch is held on the picture; a short one belongs to the game. Everything is in the
+     * one line then, so that nothing takes a second step and the picture neither shrinks nor moves.
+     */
     private fun updateBar() {
         val on = screen ?: return
-        val leading = listOf(PicoButton(PicoIcons.BACK, text(R.string.stereo_back), true, { goBack() }))
-        val rest = buildList {
-            add(PicoButton(PicoIcons.STEREO, text(R.string.stereo_3d), true, { showLayouts() }))
-            if (host.stereoHasSteam) {
-                add(PicoButton(PicoIcons.LIST, text(R.string.stereo_steam), true, { host.onStereoSteam() }))
-                add(PicoButton(PicoIcons.SETTINGS, text(R.string.stereo_quick_access), true, { host.onStereoQuickAccess() }))
-            }
-            add(PicoButton(PicoIcons.KEYBOARD, text(R.string.stereo_keyboard), true, { on.toggleKeyboard() }))
-            add(PicoButton(PicoIcons.RIGHT_CLICK, text(R.string.stereo_right_click), true, {
-                rightClickNext = !rightClickNext
-                updateBar()
-                if (rightClickNext) on.showMessage(text(R.string.stereo_right_click_hint))
-            }, rightClickNext))
-            add(PicoButton(PicoIcons.MENU, text(R.string.stereo_menu), true, { host.onStereoMenu() }))
-        }
-        on.setBar(PicoScreen.BAR_HOLD, leading, rest)
+        val whole = StereoPrefs.pointerWholeFrame(activity)
+        on.setBarGroups(PicoScreen.BAR_HOLD, buildList {
+            add(PicoGroup("", listOf(word(R.string.stereo_back, false) { goBack() })))
+            add(PicoGroup("", listOf(
+                way(R.string.stereo_flat, StereoLayout.FLAT),
+                way(R.string.stereo_convert, StereoLayout.CONVERT),
+                way(R.string.stereo_sbs, StereoLayout.SIDE_BY_SIDE),
+                way(R.string.stereo_tb, StereoLayout.TOP_BOTTOM),
+            )))
+            if (layout == StereoLayout.CONVERT) add(PicoGroup(text(R.string.stereo_depth), listOf(
+                depth(R.string.stereo_depth_subtle, PicoScreen.DEPTH_SUBTLE),
+                depth(R.string.stereo_depth_moderate, PicoScreen.DEPTH_MODERATE),
+                depth(R.string.stereo_depth_strong, PicoScreen.DEPTH_STRONG),
+            )))
+            if (layout == StereoLayout.SIDE_BY_SIDE || layout == StereoLayout.TOP_BOTTOM)
+                add(PicoGroup(text(R.string.stereo_pointer), listOf(
+                    word(R.string.stereo_pointer_whole, whole) { setWhole(true) },
+                    word(R.string.stereo_pointer_half, !whole) { setWhole(false) },
+                )))
+            add(PicoGroup(text(R.string.stereo_size), listOf(
+                PicoButton(PicoIcons.LESS, text(R.string.stereo_smaller), false, { on.changeSize(-1) }),
+                PicoButton(PicoIcons.MORE, text(R.string.stereo_larger), false, { on.changeSize(1) }),
+            )))
+            add(PicoGroup("", buildList {
+                if (host.stereoHasSteam) {
+                    add(toGame(R.string.stereo_steam) { host.onStereoSteam() })
+                    add(toGame(R.string.stereo_quick_access) { host.onStereoQuickAccess() })
+                }
+                add(toGame(R.string.stereo_keyboard) { on.toggleKeyboard() })
+                add(toGame(R.string.stereo_right_click) {
+                    rightClickNext = true
+                    on.showMessage(text(R.string.stereo_right_click_hint))
+                })
+                add(toGame(R.string.stereo_menu) { host.onStereoMenu() })
+                add(word(R.string.stereo_more, false) { showMore() })
+            }))
+        })
     }
 
     /** Closes an open page of the bar; with none open the picture goes back to the app's own window. */
@@ -237,50 +261,25 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
         }
     }
 
-    /** In the bar's own line, so that the picture neither shrinks nor moves for it. */
-    private fun showLayouts() {
-        val on = screen ?: return
-        val whole = StereoPrefs.pointerWholeFrame(activity)
-        val pair = layout == StereoLayout.SIDE_BY_SIDE || layout == StereoLayout.TOP_BOTTOM
-        on.showPage(buildList {
-            add(PicoGroup("", listOf(
-                way(R.string.stereo_flat, StereoLayout.FLAT),
-                way(R.string.stereo_convert, StereoLayout.CONVERT),
-                way(R.string.stereo_sbs, StereoLayout.SIDE_BY_SIDE),
-                way(R.string.stereo_tb, StereoLayout.TOP_BOTTOM),
-            )))
-            if (layout == StereoLayout.CONVERT) add(PicoGroup(text(R.string.stereo_depth), listOf(
-                depth(R.string.stereo_depth_subtle, PicoScreen.DEPTH_SUBTLE),
-                depth(R.string.stereo_depth_moderate, PicoScreen.DEPTH_MODERATE),
-                depth(R.string.stereo_depth_strong, PicoScreen.DEPTH_STRONG),
-            )))
-            if (pair) add(PicoGroup(text(R.string.stereo_pointer), listOf(
-                word(R.string.stereo_pointer_whole, whole) { setWhole(true) },
-                word(R.string.stereo_pointer_half, !whole) { setWhole(false) },
-            )))
-            add(PicoGroup("", listOf(word(R.string.stereo_more, false) { showMore() })))
-        })
-    }
-
+    /** What is set once and then left alone. */
     private fun showMore() {
         val on = screen ?: return
         on.showPage(listOf(
-            PicoGroup(text(R.string.stereo_size) + " " + on.sizeText, listOf(
-                PicoButton(PicoIcons.LESS, text(R.string.stereo_smaller), false, { resize(-1) }),
-                PicoButton(PicoIcons.MORE, text(R.string.stereo_larger), false, { resize(1) }),
-                word(R.string.stereo_reset_place, false) {
-                    on.closePage()
-                    on.resetPlace()
-                },
-            )),
-            PicoGroup(text(R.string.stereo_joycon), listOf(
-                word(R.string.stereo_joycon_labels, JoyCon.facesByLabel) {
-                    JoyCon.setFacesByLabel(activity, !JoyCon.facesByLabel)
-                    showMore()
-                },
-            )),
-            PicoGroup("", listOf(word(R.string.stereo_3d, false) { showLayouts() })),
+            PicoGroup(text(R.string.stereo_window), listOf(word(R.string.stereo_reset_place, false) {
+                on.hideBar()
+                on.resetPlace()
+            })),
+            PicoGroup(text(R.string.stereo_joycon), listOf(word(R.string.stereo_joycon_labels, JoyCon.facesByLabel) {
+                JoyCon.setFacesByLabel(activity, !JoyCon.facesByLabel)
+                showMore()
+            })),
         ))
+    }
+
+    /** Its work goes on in the picture, where the next pinch must not be spent on closing the bar. */
+    private fun toGame(label: Int, onClick: () -> Unit) = word(label, false) {
+        screen?.hideBar()
+        onClick()
     }
 
     private fun word(label: Int, selected: Boolean, onClick: () -> Unit) =
@@ -296,17 +295,12 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
         StereoPrefs.setDepth(activity, depth)
         screen?.setDepth(depth)
         Log.i(TAG, "2D-to-3D depth $depth")
-        showLayouts()
+        updateBar()
     }
 
     private fun setWhole(whole: Boolean) {
         StereoPrefs.setPointerWholeFrame(activity, whole)
-        showLayouts()
-    }
-
-    private fun resize(steps: Int) {
-        screen?.changeSize(steps)
-        showMore()
+        updateBar()
     }
 
     private companion object {

@@ -334,6 +334,22 @@ class PicoScreen internal constructor(
             barTrailing = trailing
         }
 
+    /** The bar's buttons when they come in groups; empty for the plain ones of [setBar]. */
+    internal var barGroups by mutableStateOf<List<PicoGroup>>(emptyList())
+        private set
+
+    /**
+     * Like [setBar], for a bar with every choice in one line: called up, it needs no second step.
+     * Each group has its word and its own choices.
+     */
+    fun setBarGroups(mode: Int, groups: List<PicoGroup>) {
+        setBar(mode, emptyList(), emptyList())
+        PicoStereo.runOnMain { barGroups = groups }
+    }
+
+    /** For a button whose work goes on in the picture, such as a keyboard or another kind of click. */
+    fun hideBar() = PicoStereo.runOnMain { foldBar() }
+
     /** Takes the place of the bar's own buttons, in the same line. Null for the bar itself. */
     internal var page by mutableStateOf<List<PicoGroup>?>(null)
         private set

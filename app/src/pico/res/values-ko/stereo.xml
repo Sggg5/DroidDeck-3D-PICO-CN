@@ -3,13 +3,12 @@
     <string name="app_name">DroidDeck 3D</string>
     <string name="stereo_open">3D 화면</string>
     <string name="stereo_back">뒤로</string>
-    <string name="stereo_3d">3D</string>
     <string name="stereo_steam">Steam</string>
     <string name="stereo_quick_access">빠른 메뉴</string>
     <string name="stereo_keyboard">키보드</string>
-    <string name="stereo_right_click">오른쪽 클릭</string>
+    <string name="stereo_right_click">우클릭</string>
     <string name="stereo_right_click_hint">다음에 화면을 집으면 오른쪽 클릭이 됩니다.</string>
-    <string name="stereo_menu">DroidDeck 메뉴</string>
+    <string name="stereo_menu">메뉴</string>
     <string name="stereo_flat">2D</string>
     <string name="stereo_convert">2D→3D</string>
     <string name="stereo_sbs">좌우</string>
@@ -29,5 +28,6 @@
     <string name="stereo_more">더 보기</string>
     <string name="stereo_smaller">작게</string>
     <string name="stereo_larger">크게</string>
+    <string name="stereo_window">화면</string>
     <string name="stereo_failed">3D 화면을 열지 못했습니다. 그림은 이 창에 그대로 나옵니다.</string>
 </resources>
