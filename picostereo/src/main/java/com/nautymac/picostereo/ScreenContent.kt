@@ -149,10 +149,10 @@ private fun Modifier.picturePointer(screen: PicoScreen?): Modifier {
                 // While there is a choice to make, the eyes are for the panel alone: a glance
                 // that misses it must not click on something in the picture. A pinch well
                 // inside the picture means the viewer wants to go back to it.
-                val edge =
-                    if (screen.panelOver) width + PictureArea.panelShiftOver(width.toDp()).toPx() - PANEL_WIDTH.toPx()
-                    else picture.left + picture.width
-                if (start.x < edge - PANEL_MARGIN.toPx()) {
+                // With the panel lying on the picture that is the other half of it.
+                val closes =
+                    if (screen.panelOver) picture.width / 2f else picture.width - PANEL_MARGIN.toPx()
+                if (start.x < picture.left + closes) {
                     screen.closePanel()
                     if (screen.panelOver) screen.foldBar()
                 }
