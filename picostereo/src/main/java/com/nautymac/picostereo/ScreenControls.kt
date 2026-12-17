@@ -7,12 +7,10 @@ import android.view.View
 import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -61,9 +59,6 @@ import kotlinx.coroutines.delay
 import java.util.Locale
 
 private const val BAR_HIDE_MS = 8_000L
-
-/** Time to look at what a choice has done before making another. */
-private const val PAGE_HIDE_MS = 12_000L
 private const val MESSAGE_MS = 4_000L
 
 /** Room for "123 / 4567" and a name of some twenty letters. */
@@ -86,7 +81,7 @@ internal fun ScreenControls(screen: PicoScreen) {
     val panel = screen.panel
     LaunchedEffect(screen.barShown, screen.barUses, screen.barHeld, panel, screen.barMode) {
         if (screen.barShown && !screen.barHeld && panel == null) {
-            delay(if (screen.page == null && screen.barGroups.isEmpty()) BAR_HIDE_MS else PAGE_HIDE_MS)
+            delay(BAR_HIDE_MS)
             screen.foldBar()
         }
     }
@@ -132,11 +127,6 @@ private fun Handle(screen: PicoScreen) {
 
 @Composable
 private fun Bar(screen: PicoScreen) {
-    val page = screen.page
-    if (page != null || screen.barGroups.isNotEmpty()) {
-        Groups(screen, page ?: screen.barGroups, back = page != null)
-        return
-    }
     UnderPicture {
         screen.barLeading.forEach { BarButton(it) { screen.barUses++ } }
         val text = screen.timeText
@@ -159,35 +149,6 @@ private fun Bar(screen: PicoScreen) {
 }
 
 @Composable
-private fun Groups(screen: PicoScreen, groups: List<PicoGroup>, back: Boolean) {
-    UnderPicture {
-        if (back) {
-            BarButton(
-                PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, { screen.closePage() })
-            )
-        }
-        groups.forEachIndexed { index, group ->
-            if (back || index > 0) {
-                Box(
-                    Modifier.padding(horizontal = 6.dp)
-                        .size(1.dp, 20.dp)
-                        .background(PicoTheme.colorScheme.labelSecondary)
-                )
-            }
-            if (group.label.isNotEmpty()) {
-                Text(
-                    text = group.label,
-                    style = PicoTheme.typography.bodySmall,
-                    color = PicoTheme.colorScheme.labelSecondary,
-                    maxLines = 1,
-                )
-            }
-            group.buttons.forEach { BarButton(it) { screen.barUses++ } }
-        }
-    }
-}
-
-@Composable
 private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
     val foreground =
         if (button.selected) PicoTheme.colorScheme.labelPrimaryLight else PicoTheme.colorScheme.labelPrimary
@@ -201,11 +162,9 @@ private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
             onClick = click,
             size = ButtonDefaults.Small,
             colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground),
-            leadingIcon =
-                if (button.icon == 0) null
-                else {
-                    { Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(18.dp)) }
-                },
+            leadingIcon = {
+                Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(18.dp))
+            },
         ) {
             Text(button.label)
         }
@@ -323,13 +282,18 @@ private fun clock(ms: Long): String {
  * [PictureArea]). Over the picture it would be hard to pick from by eye: the gaze wanders a
  * little, and past the panel's edge it would be on the picture. Outside the window it would be
  * out of sight, because the window already fills most of what one sees without turning the head.
+ *
+ * Over a game it lies on the picture all the same: a game that shrinks for a menu is worse, and a
+ * pinch that misses the panel by a little does nothing there.
  */
 @Composable
 private fun SidePanel(screen: PicoScreen, panel: PicoPanel) {
     Augment(
         anchor = NormalizedPoint3D.RightFront,
         alignment = AugmentContentAlignment.CenterRight,
-        offset = DpOffset3D(PictureArea.panelShift(screen.windowWidth), 0.dp, 30.dp),
+        offset =
+            if (screen.panelOver) DpOffset3D(PictureArea.panelShiftOver(screen.windowWidth), 0.dp, 60.dp)
+            else DpOffset3D(PictureArea.panelShift(screen.windowWidth), 0.dp, 30.dp),
         cornerRadius = 28.dp,
         focusable = false,
     ) {

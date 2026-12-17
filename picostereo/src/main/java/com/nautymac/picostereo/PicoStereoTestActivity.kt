@@ -36,7 +36,7 @@ class PicoStereoTestActivity : Activity() {
     // For the controls (--es bar handle: the bar a PC stream has).
     private var handleBar = false
 
-    /** --es bar hold: the bar a game has, with a page of choices. */
+    /** --es bar hold: the bar a game has. */
     private var holdBar = false
     private var playing = true
     private var depth = 3
@@ -188,45 +188,20 @@ class PicoStereoTestActivity : Activity() {
             listOf(keyboard, settings),
         )
         if (holdBar) {
-            screen.setBarGroups(PicoScreen.BAR_HOLD, testGroups())
+            screen.setBar(
+                PicoScreen.BAR_HOLD,
+                listOf(PicoButton(PicoIcons.BACK, "뒤로", true, { finish() })),
+                listOf(PicoButton(PicoIcons.STEREO, "3D", true, { showPanel() })) +
+                    listOf(
+                        PicoIcons.LIST to "Steam", PicoIcons.SETTINGS to "빠른 메뉴", PicoIcons.KEYBOARD to "키보드",
+                        PicoIcons.RIGHT_CLICK to "우클릭", PicoIcons.MENU to "메뉴",
+                    ).map { (icon, label) -> PicoButton(icon, label, true, { screen.hideBar() }) },
+            )
             return
         }
         if (!handleBar) {
             screen.setTimeline(754_000, 4_800_000) { screen.setTimeline(it, 4_800_000, null) }
         }
-    }
-
-    private fun testGroups() =
-        listOf(
-            PicoGroup("", listOf(PicoButton(0, "뒤로", true, { finish() }))),
-            PicoGroup("", listOf("2D", "2D→3D", "좌우", "위아래").map { PicoButton(0, it, true, {}, it == "2D→3D") }),
-            PicoGroup(
-                "깊이",
-                listOf("약", "중", "강").mapIndexed { step, it ->
-                    PicoButton(0, it, true, {
-                        depth = step + 1
-                        Log.i(PicoStereo.TAG, "self-test: depth $depth")
-                        showControls()
-                    }, depth == step + 1)
-                },
-            ),
-            PicoGroup(
-                "크기",
-                listOf(
-                    PicoButton(PicoIcons.LESS, "작게", false, { screen?.changeSize(-1) }),
-                    PicoButton(PicoIcons.MORE, "크게", false, { screen?.changeSize(1) }),
-                ),
-            ),
-            PicoGroup(
-                "",
-                listOf("Steam", "빠른 메뉴", "키보드", "우클릭", "메뉴").map {
-                    PicoButton(0, it, true, { screen?.hideBar() })
-                } + PicoButton(0, "더 보기", true, { showPage() }),
-            ),
-        )
-
-    private fun showPage() {
-        screen?.showPage(listOf(PicoGroup("화면", listOf(PicoButton(0, "처음대로", true, {})))))
     }
 
     private fun showPanel() {

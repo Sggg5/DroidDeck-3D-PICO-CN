@@ -73,12 +73,6 @@ private constructor(
     }
 }
 
-/**
- * Some buttons of the bar that belong together, with a word before them. A button without a
- * picture (icon 0) is its label alone.
- */
-class PicoGroup(@JvmField val label: String, @JvmField val buttons: List<PicoButton>)
-
 /** What the panel beside the picture is showing. */
 internal class PicoPanel(val title: String, val rows: List<PicoRow>, val onBack: Runnable?)
 
@@ -99,6 +93,4 @@ object PicoIcons {
     @JvmField val SUBTITLES = R.drawable.picostereo_subtitles
     @JvmField val KEYBOARD = R.drawable.picostereo_keyboard
     @JvmField val RIGHT_CLICK = R.drawable.picostereo_right_click
-    @JvmField val LESS = R.drawable.picostereo_less
-    @JvmField val MORE = R.drawable.picostereo_more
 }

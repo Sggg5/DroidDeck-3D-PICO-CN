@@ -54,5 +54,8 @@ private constructor(val left: Float, val top: Float, val width: Float, val heigh
             val missing = windowWidth * SMALLEST_SHARE + PANEL_SPACE - windowWidth
             return if (missing > 0.dp) missing else (used - windowWidth) / 2f
         }
+
+        /** The same for a panel that lies on the picture, which needs no room made for it. */
+        fun panelShiftOver(windowWidth: Dp): Dp = (minOf(windowWidth, TOGETHER) - windowWidth) / 2f
     }
 }

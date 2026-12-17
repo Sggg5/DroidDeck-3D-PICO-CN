@@ -99,7 +99,7 @@ private fun Modifier.backing(screen: PicoScreen?): Modifier =
     else
         drawBehind {
             val picture =
-                if (screen.panel != null) {
+                if (screen.besidePanel) {
                     PictureArea.besidePanel(
                         size.width, size.height, screen.aspect, PANEL_SPACE.toPx(), TOGETHER.toPx())
                 } else {
@@ -134,7 +134,7 @@ private fun Modifier.picturePointer(screen: PicoScreen?): Modifier {
             val width = size.width.toFloat()
             val height = size.height.toFloat()
             val picture =
-                if (panelOpen) {
+                if (screen.besidePanel) {
                     PictureArea.besidePanel(
                         width, height, screen.aspect, PANEL_SPACE.toPx(), TOGETHER.toPx())
                 } else {
@@ -149,7 +149,13 @@ private fun Modifier.picturePointer(screen: PicoScreen?): Modifier {
                 // While there is a choice to make, the eyes are for the panel alone: a glance
                 // that misses it must not click on something in the picture. A pinch well
                 // inside the picture means the viewer wants to go back to it.
-                if (start.x < picture.left + picture.width - PANEL_MARGIN.toPx()) screen.closePanel()
+                val edge =
+                    if (screen.panelOver) width + PictureArea.panelShiftOver(width.toDp()).toPx() - PANEL_WIDTH.toPx()
+                    else picture.left + picture.width
+                if (start.x < edge - PANEL_MARGIN.toPx()) {
+                    screen.closePanel()
+                    if (screen.panelOver) screen.foldBar()
+                }
                 return@awaitEachGesture
             }
             // A pinch that goes to the PC also says the viewer is done with the bar.
@@ -385,7 +391,7 @@ private fun StereoPanel(screen: PicoScreen, modifier: Modifier = Modifier) {
         val areaWidth = converter.dpToLength(maxWidth, LengthUnit.Meters)
         val areaHeight = converter.dpToLength(maxHeight, LengthUnit.Meters)
         // The picture makes room for the panel, so that the two never lie over each other.
-        val aside by animateFloatAsState(if (screen.panel != null) 1f else 0f, tween(MOVE_MS))
+        val aside by animateFloatAsState(if (screen.besidePanel) 1f else 0f, tween(MOVE_MS))
         val whole = PictureArea.whole(areaWidth, areaHeight, screen.aspect)
         val moved =
             PictureArea.besidePanel(

@@ -334,52 +334,16 @@ class PicoScreen internal constructor(
             barTrailing = trailing
         }
 
-    /** The bar's buttons when they come in groups; empty for the plain ones of [setBar]. */
-    internal var barGroups by mutableStateOf<List<PicoGroup>>(emptyList())
-        private set
-
-    /**
-     * Like [setBar], for a bar with every choice in one line: called up, it needs no second step.
-     * Each group has its word and its own choices.
-     */
-    fun setBarGroups(mode: Int, groups: List<PicoGroup>) {
-        setBar(mode, emptyList(), emptyList())
-        PicoStereo.runOnMain { barGroups = groups }
-    }
-
     /** For a button whose work goes on in the picture, such as a keyboard or another kind of click. */
     fun hideBar() = PicoStereo.runOnMain { foldBar() }
 
-    /** Takes the place of the bar's own buttons, in the same line. Null for the bar itself. */
-    internal var page by mutableStateOf<List<PicoGroup>?>(null)
-        private set
-
-    /** Shows [groups] in the bar instead of its buttons, with a way back before them. */
-    fun showPage(groups: List<PicoGroup>) =
-        PicoStereo.runOnMain {
-            page = groups
-            barShown = true
-            barUses++
-        }
-
-    fun closePage() =
-        PicoStereo.runOnMain {
-            page = null
-            barUses++
-        }
-
-    val isPageOpen: Boolean
-        get() = page != null
-
     internal fun foldBar() {
         barShown = false
-        page = null
     }
 
     /** The viewer held a pinch on the picture. */
     internal fun heldPicture() {
         ScreenSize.holdKnown(appContext)
-        page = null
         barShown = true
         barUses++
     }
@@ -417,7 +381,7 @@ class PicoScreen internal constructor(
 
     /**
      * Opens the panel beside the picture, or replaces what it shows. The picture moves aside
-     * for it, and until it is closed a pinch on the picture closes the panel instead of
+     * for it (with [BAR_HOLD] it stays, and the panel covers its right side), and until it is closed a pinch on the picture closes the panel instead of
      * reaching [Listener.onTouch].
      *
      * @param onBack leads back to the page before; null on a first page
@@ -436,6 +400,13 @@ class PicoScreen internal constructor(
 
     val isPanelOpen: Boolean
         get() = panel != null
+
+    /** Over a game the panel lies on the picture, which keeps its size; else the picture makes room. */
+    internal val panelOver: Boolean
+        get() = barMode == BAR_HOLD
+
+    internal val besidePanel: Boolean
+        get() = panel != null && !panelOver
 
     /** Shows the on-screen keyboard over the screen window, or puts it away. Main thread. */
     fun toggleKeyboard() {
