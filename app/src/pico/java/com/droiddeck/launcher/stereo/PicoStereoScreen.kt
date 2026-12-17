@@ -50,6 +50,7 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             host.onStereoClosed()
             return
         }
+        opened.setDepth(StereoPrefs.depth(activity))
         Log.i(TAG, "screen window asked for: ${layout.id} ${frame.width}x${frame.height}")
         StereoPrefs.setOpen(activity, true)
         updateBar()
@@ -242,6 +243,12 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             add(PicoRow.header(text(R.string.stereo_flat_game)))
             add(row(R.string.stereo_flat, 0, StereoLayout.FLAT))
             add(row(R.string.stereo_convert, R.string.stereo_convert_hint, StereoLayout.CONVERT))
+            if (layout == StereoLayout.CONVERT) {
+                add(PicoRow.header(text(R.string.stereo_depth)))
+                add(depthRow(R.string.stereo_depth_subtle, PicoScreen.DEPTH_SUBTLE))
+                add(depthRow(R.string.stereo_depth_moderate, PicoScreen.DEPTH_MODERATE))
+                add(depthRow(R.string.stereo_depth_strong, PicoScreen.DEPTH_STRONG))
+            }
             add(PicoRow.header(text(R.string.stereo_pair_game)))
             add(row(R.string.stereo_sbs, R.string.stereo_pair_hint, StereoLayout.SIDE_BY_SIDE))
             add(row(R.string.stereo_tb, 0, StereoLayout.TOP_BOTTOM))
@@ -267,6 +274,14 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
 
     private fun row(label: Int, hint: Int, wanted: StereoLayout) =
         PicoRow.option(text(label), if (hint == 0) "" else text(hint), layout == wanted, { choose(wanted) })
+
+    private fun depthRow(label: Int, depth: Int) =
+        PicoRow.option(text(label), StereoPrefs.depth(activity) == depth, {
+            StereoPrefs.setDepth(activity, depth)
+            screen?.setDepth(depth)
+            Log.i(TAG, "2D-to-3D depth $depth")
+            showLayouts()
+        })
 
     private fun setWhole(whole: Boolean) {
         StereoPrefs.setPointerWholeFrame(activity, whole)

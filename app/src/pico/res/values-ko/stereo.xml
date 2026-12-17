@@ -24,6 +24,10 @@
     <string name="stereo_pointer_half">보고 있는 절반 기준</string>
     <string name="stereo_pointer_half_hint">영상이나 데스크톱에 씁니다.</string>
     <string name="stereo_window">화면</string>
+    <string name="stereo_depth">3D 깊이</string>
+    <string name="stereo_depth_subtle">약</string>
+    <string name="stereo_depth_moderate">중</string>
+    <string name="stereo_depth_strong">강</string>
     <string name="stereo_size">크기</string>
     <string name="stereo_reset_place">처음 크기와 자리로</string>
     <string name="stereo_joycon">Joy-Con</string>

@@ -24,6 +24,10 @@
     <string name="stereo_pointer_half">In the half you look at</string>
     <string name="stereo_pointer_half_hint">For films and the desktop.</string>
     <string name="stereo_window">Screen</string>
+    <string name="stereo_depth">3D depth</string>
+    <string name="stereo_depth_subtle">Subtle</string>
+    <string name="stereo_depth_moderate">Moderate</string>
+    <string name="stereo_depth_strong">Strong</string>
     <string name="stereo_size">Size</string>
     <string name="stereo_reset_place">Usual size and place</string>
     <string name="stereo_joycon">Joy-Con</string>

@@ -75,6 +75,7 @@ object StereoGeometry {
 
 object StereoPrefs {
     private const val LAYOUT = "stereo_layout"
+    private const val DEPTH = "stereo_depth"
     private const val OPEN = "stereo_screen_open"
     private const val WHOLE_FRAME = "stereo_pointer_whole_frame"
 
@@ -84,6 +85,10 @@ object StereoPrefs {
     fun layout(context: Context): StereoLayout =
         prefs(context).getString(LAYOUT, null)?.let(StereoLayout::of) ?: StereoLayout.CONVERT
     fun setLayout(context: Context, layout: StereoLayout) = prefs(context).edit().putString(LAYOUT, layout.id).apply()
+
+    /** 1 to 3, the steps of the headset's converter; it starts in the middle as PICO's own player does. */
+    fun depth(context: Context): Int = prefs(context).getInt(DEPTH, 2).coerceIn(1, 3)
+    fun setDepth(context: Context, depth: Int) = prefs(context).edit().putInt(DEPTH, depth).apply()
 
     /** The viewer was on the screen window last time, so the next session goes there by itself. */
     fun open(context: Context): Boolean = prefs(context).getBoolean(OPEN, false)

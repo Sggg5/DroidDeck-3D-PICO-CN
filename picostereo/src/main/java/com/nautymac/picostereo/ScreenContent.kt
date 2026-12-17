@@ -86,9 +86,12 @@ internal fun ScreenRoot() {
     }
 }
 
+private val BACKING_INSET = 10.dp
+
 /**
- * Black under the picture only. A picture of another shape than the window would otherwise have a
- * larger black window with round corners showing behind it.
+ * Black under the picture, which hangs a little in front of it, and nowhere else: seen from the
+ * side or with a picture of another shape, a larger one looks like a second, black window. It is
+ * what makes the window take a pinch there.
  */
 private fun Modifier.backing(screen: PicoScreen?): Modifier =
     if (screen == null) background(Color.Black)
@@ -101,10 +104,11 @@ private fun Modifier.backing(screen: PicoScreen?): Modifier =
                 } else {
                     PictureArea.whole(size.width, size.height, screen.aspect)
                 }
+            val inset = BACKING_INSET.toPx()
             drawRect(
                 Color.Black,
-                Offset(picture.left, picture.top),
-                Size(picture.width, picture.height),
+                Offset(picture.left + inset, picture.top + inset),
+                Size(picture.width - 2 * inset, picture.height - 2 * inset),
             )
         }
 
@@ -204,6 +208,7 @@ private class ScreenPipeline(private val context: Context, private val screen: P
             val out = createTexture(config.frameWidth * 2, config.frameHeight)
             if (out != null) {
                 val candidate = PicoConverter(context)
+                candidate.depth = screen.depthStep.toFloat()
                 try {
                     input =
                         candidate.start(
@@ -263,6 +268,10 @@ private class ScreenPipeline(private val context: Context, private val screen: P
     fun applyMode() {
         runCatching { material.setDimensionMode(dimensionMode(screen)) }
             .onFailure { Log.w(PicoStereo.TAG, "setDimensionMode", it) }
+    }
+
+    fun applyDepth() {
+        converter?.depth = screen.depthStep.toFloat()
     }
 
     /** How wide the picture is, and how far its middle is to the right of the window's. */
@@ -371,6 +380,7 @@ private fun StereoPanel(screen: PicoScreen, modifier: Modifier = Modifier) {
         LaunchedEffect(pipeline, screen.layout, screen.stereoEnabled, screen.converting) {
             pipeline.applyMode()
         }
+        LaunchedEffect(pipeline, screen.depthStep) { pipeline.applyDepth() }
         LaunchedEffect(pipeline, pictureWidth, pictureShift) { pipeline.place(pictureWidth, pictureShift) }
 
         SpatialView(
