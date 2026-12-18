@@ -1074,7 +1074,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
             }
             root.addView(controls)
         }
-        keyboard = KeyboardHost(this, sendKeyEvent = ::dispatchImeKeyEvent, sendText = WaylandCompositor::textInputCommit).also { host ->
+        keyboard = KeyboardHost(this, sendKeyEvent = ::dispatchImeKeyEvent, sendText = ::sendImeText).also { host ->
             host.onImeChanged = ::onPrimaryImeChanged
             root.addView(host)
         }
@@ -4108,6 +4108,39 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
 
     internal fun dispatchImeKeyEvent(event: KeyEvent): Boolean = dispatchKeyEvent(event, orderedImeKey = true)
+
+    private val imeKeyMap by lazy { android.view.KeyCharacterMap.load(android.view.KeyCharacterMap.VIRTUAL_KEYBOARD) }
+
+    /**
+     * Text from an on-screen keyboard. The desktop's programs mostly take no Wayland text input, and text that
+     * no program accepts is dropped there, editing keys included; a headset's keyboard sends every letter as
+     * text. So on the desktop whatever a key can type goes as that key, in the same queue. Only the rest (Korean,
+     * for one) stays text, for the programs that do take it.
+     */
+    private fun sendImeText(text: String) {
+        if (!CompositorHost.isStarted || text.isEmpty()) return
+        if (SessionState.mode != SessionService.MODE_DESKTOP) {
+            WaylandCompositor.textInputCommit(text)
+            return
+        }
+        val asText = StringBuilder()
+        var keys = 0
+        for (c in text) {
+            val events = com.droiddeck.launcher.input.ImeKeys.events(c) { imeKeyMap.getEvents(charArrayOf(it)) }
+            if (events == null) {
+                asText.append(c)
+                continue
+            }
+            if (asText.isNotEmpty()) {
+                WaylandCompositor.textInputCommit(asText.toString())
+                asText.setLength(0)
+            }
+            events.forEach { dispatchImeKeyEvent(it) }
+            keys++
+        }
+        if (asText.isNotEmpty()) WaylandCompositor.textInputCommit(asText.toString())
+        Log.i(TAG, "desktop keyboard text: $keys as keys, ${text.length - keys} as text")
+    }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean = dispatchKeyEvent(event, orderedImeKey = false)
 
@@ -7442,7 +7475,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         override fun onStereoPointer(action: Int, x: Float, y: Float, secondary: Boolean) = stereoPointer(action, x, y, secondary)
         override fun onStereoKey(event: KeyEvent) = dispatchKeyEvent(event)
         override fun onStereoMotion(event: MotionEvent) = dispatchGenericMotionEvent(event)
-        override fun onStereoText(text: String) { if (CompositorHost.isStarted) WaylandCompositor.textInputCommit(text) }
+        override fun onStereoText(text: String) = sendImeText(text)
         override fun onStereoDelete(before: Int) { if (CompositorHost.isStarted) WaylandCompositor.textInputDelete(before, 0) }
 
         override fun onStereoMenu() { drawerOpen = true }
