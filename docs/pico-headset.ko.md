@@ -1,16 +1,17 @@
 # DroidDeck 3D for PICO
 
 [DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085를 PICO OS 6 헤드셋용으로 고친 비공식 개인 빌드입니다
-(PICO Space Pro에서 써 봤습니다). 더한 것은 하나입니다. 세션 화면을 헤드셋의 화면 창에 띄워 양쪽 눈에 각각 다른
-그림을 보여 줍니다. 게임은 한 번만 그리고, 화면을 캡처하지 않습니다.
+(PICO Space Pro에서 써 봤습니다). 더한 것은 하나입니다. 세션 창이 양쪽 눈에 각각 다른 그림을 보여 줍니다.
+게임은 한 번만 그리고, 화면을 캡처하지 않습니다.
 
 DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다. 이 빌드의 문제는 원본 저장소가 아니라 여기에 알려 주세요.
 
 ## 더한 것
 
-- `standard`는 그대로 두고 `pico` 플레이버(`com.droiddeck.launcher.pico`, 버전 `0.8.0085-pico.1`)를 더했습니다.
+- `standard`는 그대로 두고 `pico` 플레이버(`com.droiddeck.launcher.pico`, 버전 `0.8.0085-pico.2`)를 더했습니다.
   공식 앱과 나란히 설치되고 데이터는 따로입니다.
-- 세션 화면의 **3D 화면** 단추. 그림이 헤드셋의 큰 창으로 옮겨 갑니다.
+- 세션 화면의 **3D 화면** 단추. 세션 창이 그림 모양의 창이 되고, 크기를 바꿔도 그 비율을 지킵니다.
+  세션 창 옆에 창이 하나 더 생기지 않고 창 하나입니다.
   - **2D**: 평면.
   - **2D→3D**: 헤드셋의 변환 엔진이 평면 그림 한 장으로 양쪽 눈 그림을 만듭니다. 초당 60장까지, 깊이 3단계.
   - **좌우**, **위아래**: 게임이 스스로 양쪽 눈을 그릴 때.
@@ -39,7 +40,7 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
 [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) 페이지에서 `DroidDeck-3D-<버전>.apk`를 받아 헤드셋에 넣습니다.
 
 ```
-adb install -r DroidDeck-3D-0.8.0085-pico.1.apk
+adb install -r DroidDeck-3D-0.8.0085-pico.2.apk
 ```
 
 그다음 아래 "처음 켤 때"로 넘어갑니다.
@@ -118,7 +119,8 @@ adb shell settings put global settings_enable_monitor_phantom_procs true
 
 ## 코드 위치
 
-- `picostereo/`: 화면 창(PICO Spatial SDK, Compose), 변환 엔진과 조작부.
+- `picostereo/`: 그림(PICO Spatial SDK, Compose), 변환 엔진과 조작부. `PicoHost`가 세션 화면을 SDK가 관리하는 창에
+  넣습니다. 그래서 창이 비율을 지키고 그 안에 그림을 담을 수 있습니다.
 - `app/src/pico/`: 세션 쪽 연결.
 - `app/src/main/java/com/droiddeck/launcher/stereo/`: 두 플레이버가 함께 쓰는 부분.
 

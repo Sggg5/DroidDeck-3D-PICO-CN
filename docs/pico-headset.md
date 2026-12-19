@@ -1,16 +1,17 @@
 # DroidDeck 3D for PICO
 
 An unofficial personal build of [DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085 for PICO headsets
-running PICO OS 6 (tried on a PICO Space Pro). It adds one thing: the session's picture on a screen window of the
-headset that gives each eye its own picture. The game is drawn once; nothing is captured from the display.
+running PICO OS 6 (tried on a PICO Space Pro). It adds one thing: the session's window gives each eye its own
+picture. The game is drawn once; nothing is captured from the display.
 
 It is not made or supported by the DroidDeck project or by PICO. Problems with this build belong here, not upstream.
 
 ## What it adds
 
-- A product flavour `pico` (`com.droiddeck.launcher.pico`, version `0.8.0085-pico.1`) beside the unchanged
+- A product flavour `pico` (`com.droiddeck.launcher.pico`, version `0.8.0085-pico.2`) beside the unchanged
   `standard` one. It installs next to the official app and keeps its own data.
-- A **3D screen** button in the session. The picture moves to a large window of the headset:
+- A **3D screen** button in the session. The session's window becomes the picture, in the picture's shape, which it
+  keeps when pulled larger or smaller. There is one window for the session, not one beside it:
   - **2D**: flat.
   - **2D to 3D**: the headset's own converter makes both eyes' pictures from the flat one, up to 60 frames a second,
     with three depths.
@@ -40,7 +41,7 @@ On the headset turn on developer mode and USB debugging first. You need a PC wit
 Download `DroidDeck-3D-<version>.apk` from the [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) page and put it on the headset:
 
 ```
-adb install -r DroidDeck-3D-0.8.0085-pico.1.apk
+adb install -r DroidDeck-3D-0.8.0085-pico.2.apk
 ```
 
 Then go on with "First start" below.
@@ -119,7 +120,8 @@ Resolution is set in DroidDeck's own settings. It starts at 720p; 1080p looks be
 
 ## Where the code is
 
-- `picostereo/`: the screen window (PICO Spatial SDK, Compose), the converter and its controls.
+- `picostereo/`: the picture (PICO Spatial SDK, Compose), the converter and its controls. `PicoHost` puts the
+  session's own activity into a window of the SDK's, which is what lets it keep its shape and hold the picture.
 - `app/src/pico/`: the session's side of it.
 - `app/src/main/java/com/droiddeck/launcher/stereo/`: what both flavours share.
 

@@ -205,7 +205,7 @@ android {
         pico {
             dimension 'device'
             applicationIdSuffix '.pico'
-            versionNameSuffix '-pico.1'
+            versionNameSuffix '-pico.2'
             // The Spatial SDK asks for 35; the app targets 34, and every headset with PICO OS 6 has 36.
             // -PpicoMinSdk=26 lets Robolectric run the tests that pick an older Android.
             minSdk((project.findProperty('picoMinSdk') ?: '34') as int)
