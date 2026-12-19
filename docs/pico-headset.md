@@ -68,9 +68,34 @@ It appears as **DroidDeck 3D**. It installs beside the official DroidDeck and sh
 1. Open the app and wait for the Linux runtime. It downloads about 1 GB (runtime, Proton, the Steam client) and
    takes about 3 GB installed.
 2. Press Play and sign in to Steam yourself. Nothing is carried over from the official app.
-3. The app explains Android's limit on child processes. Leaving it on can end a game without an error; turning it
-   off is a system setting of the headset and is yours to decide.
+3. Lift Android's limit on child processes; see below. The app asks for it on a page called "One Android setting
+   to change".
 4. When Steam or a game is up, pinch **3D screen** at the top right.
+
+**The child-process limit**
+
+Android stops an app's background processes once there are more than 32 of them, and Steam with a game is about
+45. With the limit on, a game closes without an error, or Steam itself does. This is DroidDeck's own requirement,
+not something this build adds; the app checks the setting and shows whether it is on or off.
+
+The surest way on a headset is from the PC that installed the app:
+
+```
+adb shell settings put global settings_enable_monitor_phantom_procs false
+```
+
+Then go back to the app and let it check again. The app offers two more ways on its page:
+
+- **Open Developer options** and turn on "Disable child process restrictions", if the headset's Developer options
+  have that switch. Leave Developer options on, or the switch turns off again.
+- **Fix it for me**, which makes the same change over Wireless debugging on the headset itself, with a pairing code.
+
+It is a setting of the whole headset, not of this app: Android stops watching the child processes of every app. To
+put it back:
+
+```
+adb shell settings put global settings_enable_monitor_phantom_procs true
+```
 
 Resolution is set in DroidDeck's own settings. It starts at 720p; 1080p looks better on the large window.
 

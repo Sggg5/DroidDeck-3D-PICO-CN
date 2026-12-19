@@ -67,9 +67,34 @@ adb install -r app/build/outputs/apk/pico/debug/app-pico-debug.apk
 1. 앱을 열고 Linux 런타임이 설치될 때까지 기다립니다. 받는 양은 약 1GB(런타임, Proton, Steam 클라이언트)이고
    설치하면 3GB쯤 씁니다.
 2. Play를 누르고 Steam에 직접 로그인합니다. 공식 앱에서 넘어오는 것은 없습니다.
-3. 앱이 안드로이드의 자식 프로세스 제한을 안내합니다. 켜 둔 채로는 게임이 오류 없이 꺼질 수 있습니다. 끄는 것은
-   헤드셋의 시스템 설정이라 직접 정할 일입니다.
+3. 안드로이드의 자식 프로세스 제한을 풉니다. 아래를 보세요. 앱에서는 "One Android setting to change"라는
+   화면으로 요구합니다.
 4. Steam이나 게임 화면이 나오면 오른쪽 위의 **3D 화면**을 꼬집습니다.
+
+**자식 프로세스 제한 풀기**
+
+안드로이드는 앱의 백그라운드 프로세스가 32개를 넘으면 강제로 끝냅니다. Steam은 게임을 켜면 45개쯤 됩니다. 제한이
+켜져 있으면 게임이나 Steam이 오류 없이 꺼집니다. 이 빌드가 더한 조건이 아니라 DroidDeck 자체의 요구 사항이고,
+앱이 설정을 확인해 켜짐/꺼짐을 보여 줍니다.
+
+헤드셋에서는 앱을 설치한 PC에서 하는 것이 가장 확실합니다.
+
+```
+adb shell settings put global settings_enable_monitor_phantom_procs false
+```
+
+그다음 앱으로 돌아가 다시 확인하게 합니다. 앱 화면에는 방법이 둘 더 있습니다.
+
+- **Open Developer options**: 헤드셋의 개발자 옵션에 "Disable child process restrictions" 스위치가 있으면 켭니다.
+  개발자 옵션은 켜 둔 채로 두어야 합니다. 끄면 이 스위치도 꺼집니다.
+- **Fix it for me**: 헤드셋 안에서 무선 디버깅과 페어링 코드로 같은 설정을 바꿉니다.
+
+이 앱만의 설정이 아니라 헤드셋 전체의 설정입니다. 안드로이드가 모든 앱의 자식 프로세스를 감시하지 않게 됩니다.
+되돌리려면:
+
+```
+adb shell settings put global settings_enable_monitor_phantom_procs true
+```
 
 해상도는 DroidDeck의 설정에서 정합니다. 기본이 720p인데, 큰 창에서는 1080p가 낫습니다.
 
