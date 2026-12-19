@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.droiddeck.launcher.R
 import com.droiddeck.launcher.SessionActivity
+import com.nautymac.picostereo.PicoHost
 import com.nautymac.picostereo.PicoScreenActivity
 import com.nautymac.picostereo.PicoStereo
 import java.lang.ref.WeakReference
@@ -42,7 +43,8 @@ object StereoScreens {
 
     fun install(app: Application) {
         try {
-            PicoStereo.install(app)
+            // The session is the window the picture is shown in: see PicoHost.
+            PicoStereo.install(app, SessionActivity::class.java)
             available = true
         } catch (e: Exception) {
             Log.w(TAG, "no screen window on this system", e)
@@ -66,7 +68,8 @@ object StereoScreens {
             }
             override fun onActivitySaveInstanceState(activity: Activity, state: Bundle) = Unit
             override fun onActivityDestroyed(activity: Activity) {
-                if (activity is SessionActivity && activity.isFinishing) bringHomeBack(activity)
+                // Not for the instance that only passed its intent on: the session is still up.
+                if (activity is SessionActivity && activity.isFinishing && passed.remove(activity) == null) bringHomeBack(activity)
             }
         })
     }
@@ -88,6 +91,32 @@ object StereoScreens {
         val task = home.get()?.takeIf { !it.isFinishing }?.taskId ?: return
         runCatching { session.getSystemService(ActivityManager::class.java).moveTaskToFront(task, 0) }
             .onFailure { Log.w(TAG, "the app's first window stays away until its icon is used", it) }
+    }
+
+    private val passed = java.util.WeakHashMap<Activity, Boolean>()
+
+    /**
+     * First in the session's onCreate. True: this instance was started the ordinary way, has asked the headset for
+     * a window that keeps its shape and takes the picture, and is to finish without doing anything.
+     */
+    fun passOn(activity: androidx.activity.ComponentActivity): Boolean {
+        if (!available || !PicoHost.passOn(activity)) return false
+        passed[activity] = true
+        return true
+    }
+
+    /** The intent as it was sent, from one that came by way of that window. */
+    fun unwrap(intent: android.content.Intent) = if (available) PicoHost.unwrap(intent) else intent
+
+    /** In place of setContentView; false where the window is the ordinary one. */
+    fun setContent(activity: androidx.activity.ComponentActivity, root: android.view.View) =
+        available && PicoHost.setContent(activity, root)
+
+    /** The picture is shown in the session's own window, not in one beside it. */
+    fun inOwnWindow(activity: androidx.activity.ComponentActivity) = available && PicoHost.isHosted(activity)
+
+    fun release(activity: androidx.activity.ComponentActivity) {
+        if (available) PicoHost.release(activity)
     }
 
     fun create(activity: Activity, host: StereoScreenHost): StereoScreen? =

@@ -266,7 +266,8 @@ internal class PicoStereoScreen(private val activity: Activity, private val host
             }
             add(PicoRow.header(text(R.string.stereo_window)))
             add(PicoRow.stepper(text(R.string.stereo_size), on.sizeText, { resize(-1) }, { resize(1) }))
-            add(PicoRow.action(text(R.string.stereo_reset_place), "", {
+            // The session's own window is the headset's to place.
+            if (!on.hosted) add(PicoRow.action(text(R.string.stereo_reset_place), "", {
                 on.closePanel()
                 on.resetPlace()
             }))

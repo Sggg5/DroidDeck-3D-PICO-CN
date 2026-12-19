@@ -906,7 +906,16 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     private var runtimeRemovalBlocked = false
 
+    /** A headset opens this window anew, as one of its own kind, and this instance only passes the intent on. */
+    private var passedOn = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (com.droiddeck.launcher.stereo.StereoScreens.passOn(this)) {
+            passedOn = true
+            super.onCreate(null)
+            finish()
+            return
+        }
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) SessionState.inputForAllGames = false
         com.droiddeck.launcher.session.xr.XrPanels.setMenuHost(this)
@@ -1168,7 +1177,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
                 if (platformPointerShown == true) super.onResolvePointerIcon(event, pointerIndex) else null
         }.apply { addView(sessionOverlay) })
         if (airTriggerInput != null) airTriggerGlow = com.droiddeck.launcher.ui.AirTriggerGlow(this).also { root.addView(it) }
-        setContentView(root)
+        if (!com.droiddeck.launcher.stereo.StereoScreens.setContent(this, root)) setContentView(root)
         if (stereoScreen != null) glassesScope.launch { followOwnPanels() }
         glassesScope.launch { Glasses.state.collect {
             glasses = it
@@ -7013,7 +7022,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         super.onStop()
     }
 
-    override fun onNewIntent(intent: android.content.Intent) {
+    override fun onNewIntent(sent: android.content.Intent) {
+        val intent = com.droiddeck.launcher.stereo.StereoScreens.unwrap(sent)
         super.onNewIntent(intent)
         if (intent.action == SessionService.ACTION_AGENT_START) {
             if (SessionState.running || SessionState.phase !in setOf(SessionPhase.IDLE, SessionPhase.FAILED)) {
@@ -7127,7 +7137,9 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     override fun onPause() {
         // The headset pauses this window whenever the screen window has the focus; the session goes on there.
-        heldThroughPause = stereoScreen?.engaged == true && !isFinishing
+        // With the picture in this very window a pause is the viewer going away.
+        heldThroughPause = stereoScreen?.engaged == true && !isFinishing &&
+            !com.droiddeck.launcher.stereo.StereoScreens.inOwnWindow(this)
         if (!heldThroughPause) depart()
         super.onPause()
     }
@@ -7490,7 +7502,8 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
 
     /** Being looked at on the screen window counts as being in front, also where the headset stops this window. */
     private fun stereoInSight(visible: Boolean) {
-        SessionService.setXrActivityVisible(this, visible)
+        // In this very window the picture is in front exactly when the window is.
+        SessionService.setXrActivityVisible(this, visible && !com.droiddeck.launcher.stereo.StereoScreens.inOwnWindow(this))
         if (visible) padBridge?.setInputEnabled(resumed && !panelOpenHere() && !SessionState.suspended)
     }
 
@@ -7968,6 +7981,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
     }
 
     override fun onDestroy() {
+        if (passedOn) { super.onDestroy(); return }
         com.droiddeck.launcher.agent.AgentDrawer.detach(agentDrawerHost)
         com.droiddeck.launcher.power.PowerManager.setTargetListener {}
         releaseFreezeHold()
@@ -7994,6 +8008,7 @@ class SessionActivity : ComponentActivity(), SurfaceHolder.Callback, com.droidde
         if (runtimeRemovalBlocked) { super.onDestroy(); return }
         watching = false
         stereoScreen?.takeIf { it.engaged }?.let { it.close(remember = false); SessionService.setXrActivityVisible(this, false) }
+        com.droiddeck.launcher.stereo.StereoScreens.release(this)
         releaseDrawerDirection()
         backTaps.cancel()
         if (::pip.isInitialized) pip.destroyed()

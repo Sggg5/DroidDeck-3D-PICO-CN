@@ -106,6 +106,8 @@ object PicoHost {
     fun unwrap(intent: Intent): Intent {
         @Suppress("DEPRECATION")
         val carried = intent.extras?.get(CARRIED) as? Bundle ?: return intent
+        // Unwrapped before: only the marker is left of it.
+        if (carried.isEmpty) return intent
         val plain = Intent(intent)
         plain.replaceExtras(Bundle(carried).apply { remove(ACTION); remove(DATA) })
         // The marker stays, for isHosted.
