@@ -30,17 +30,51 @@ It is not made or supported by the DroidDeck project or by PICO. Problems with t
 - Hands and the headset's keyboard work. SteamVR is out of scope for this build.
 - Not checked: long sessions, latency while playing, real Joy-Con.
 
-## Building
+## Installing
 
-The branch changes Kotlin only. On a machine without the Docker, NDK and Rust parts of the full build, the native
-parts are taken from the official 0.8.0085 release APK, which is only read:
+There is no APK to download, so installing means building it once. It takes about half an hour the first time.
+
+**What you need**
+
+- A PC with JDK 17, the Android SDK (platform 36), Python 3 and `adb`.
+- This repository, branch `pico-stereo`.
+- The official release APK the branch starts from:
+  [DroidDeck-0.8.0085.apk](https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085) (about 110 MB). Other
+  versions are refused: the script checks the file.
+- On the headset: developer mode and USB debugging on.
+
+**1. Build**
+
+The branch changes Kotlin only. The parts of the full build that need Docker, the NDK and Rust are taken from the
+official APK, which is only read:
 
 ```
 python -I tools/pico/unpack_release.py DroidDeck-0.8.0085.apk
 ./gradlew :app:assemblePicoDebug
 ```
 
-The APK is `app/build/outputs/apk/pico/debug/app-pico-debug.apk`. Tests of the added code:
+The APK is `app/build/outputs/apk/pico/debug/app-pico-debug.apk`.
+
+**2. Put it on the headset**
+
+```
+adb install -r app/build/outputs/apk/pico/debug/app-pico-debug.apk
+```
+
+It appears as **DroidDeck 3D**. It installs beside the official DroidDeck and shares nothing with it.
+
+**3. First start**
+
+1. Open the app and wait for the Linux runtime. It downloads about 1 GB (runtime, Proton, the Steam client) and
+   takes about 3 GB installed.
+2. Press Play and sign in to Steam yourself. Nothing is carried over from the official app.
+3. The app explains Android's limit on child processes. Leaving it on can end a game without an error; turning it
+   off is a system setting of the headset and is yours to decide.
+4. When Steam or a game is up, pinch **3D screen** at the top right.
+
+Resolution is set in DroidDeck's own settings. It starts at 720p; 1080p looks better on the large window.
+
+**Tests of the added code**
 
 ```
 ./gradlew :app:testPicoDebugUnitTest --tests 'com.droiddeck.launcher.stereo.*'

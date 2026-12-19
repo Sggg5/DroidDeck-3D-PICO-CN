@@ -29,17 +29,51 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
 - 손 조작과 헤드셋 키보드는 됩니다. SteamVR은 이 빌드의 범위가 아닙니다.
 - 확인하지 못한 것: 긴 사용, 게임 중 지연, 실제 Joy-Con.
 
-## 빌드
+## 설치
 
-이 브랜치는 Kotlin만 바꿉니다. 전체 빌드의 Docker, NDK, Rust 부분이 없는 PC에서는 그 부분을 공식 0.8.0085
-릴리스 APK에서 가져옵니다. APK는 읽기만 합니다.
+내려받을 APK가 없으므로 한 번 직접 빌드해야 합니다. 처음에는 30분쯤 걸립니다.
+
+**필요한 것**
+
+- JDK 17, Android SDK(플랫폼 36), Python 3, `adb`가 있는 PC.
+- 이 저장소의 `pico-stereo` 브랜치.
+- 이 브랜치의 출발점인 공식 릴리스 APK:
+  [DroidDeck-0.8.0085.apk](https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085)(약 110MB). 다른 버전은
+  스크립트가 파일을 확인하고 거절합니다.
+- 헤드셋에서 개발자 모드와 USB 디버깅 켜기.
+
+**1. 빌드**
+
+이 브랜치는 Kotlin만 바꿉니다. 전체 빌드에서 Docker, NDK, Rust가 필요한 부분은 공식 APK에서 가져옵니다. APK는
+읽기만 합니다.
 
 ```
 python -I tools/pico/unpack_release.py DroidDeck-0.8.0085.apk
 ./gradlew :app:assemblePicoDebug
 ```
 
-APK는 `app/build/outputs/apk/pico/debug/app-pico-debug.apk`에 나옵니다. 더한 코드의 시험:
+APK는 `app/build/outputs/apk/pico/debug/app-pico-debug.apk`에 나옵니다.
+
+**2. 헤드셋에 넣기**
+
+```
+adb install -r app/build/outputs/apk/pico/debug/app-pico-debug.apk
+```
+
+**DroidDeck 3D**라는 이름으로 나옵니다. 공식 DroidDeck과 나란히 설치되고 아무것도 함께 쓰지 않습니다.
+
+**3. 처음 켤 때**
+
+1. 앱을 열고 Linux 런타임이 설치될 때까지 기다립니다. 받는 양은 약 1GB(런타임, Proton, Steam 클라이언트)이고
+   설치하면 3GB쯤 씁니다.
+2. Play를 누르고 Steam에 직접 로그인합니다. 공식 앱에서 넘어오는 것은 없습니다.
+3. 앱이 안드로이드의 자식 프로세스 제한을 안내합니다. 켜 둔 채로는 게임이 오류 없이 꺼질 수 있습니다. 끄는 것은
+   헤드셋의 시스템 설정이라 직접 정할 일입니다.
+4. Steam이나 게임 화면이 나오면 오른쪽 위의 **3D 화면**을 꼬집습니다.
+
+해상도는 DroidDeck의 설정에서 정합니다. 기본이 720p인데, 큰 창에서는 1080p가 낫습니다.
+
+**더한 코드의 시험**
 
 ```
 ./gradlew :app:testPicoDebugUnitTest --tests 'com.droiddeck.launcher.stereo.*'
