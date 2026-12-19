@@ -218,6 +218,14 @@ class PicoStereoTestActivity : androidx.activity.ComponentActivity() {
         screen.showPanel(
             "Settings",
             listOf(
+                PicoRow.tabs(
+                    listOf(
+                        PicoButton(PicoIcons.STEREO, "3D", true, { showPanel() }, true),
+                        PicoButton(PicoIcons.LIST, "List", true, { showPanel() }),
+                        PicoButton(PicoIcons.SETTINGS, "Settings", true, { showPanel() }),
+                    )
+                ),
+                PicoRow.item("Videos", "12", { showPanel() }),
                 PicoRow.header("3D"),
                 PicoRow.action("Source", "Side by side", {
                     screen.showPanel(

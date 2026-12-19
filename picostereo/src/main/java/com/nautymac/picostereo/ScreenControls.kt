@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -128,7 +128,7 @@ private fun Handle(screen: PicoScreen) {
 @Composable
 private fun Bar(screen: PicoScreen) {
     UnderPicture {
-        screen.barLeading.forEach { BarButton(it) { screen.barUses++ } }
+        screen.barLeading.forEach { BarButton(it, used = { screen.barUses++ }) }
         val text = screen.timeText
         if (screen.durationMs > 0) {
             Timeline(screen)
@@ -144,12 +144,12 @@ private fun Bar(screen: PicoScreen) {
                 modifier = Modifier.width(TEXT_WIDTH),
             )
         }
-        screen.barTrailing.forEach { BarButton(it) { screen.barUses++ } }
+        screen.barTrailing.forEach { BarButton(it, used = { screen.barUses++ }) }
     }
 }
 
 @Composable
-private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
+private fun BarButton(button: PicoButton, small: Boolean = true, used: () -> Unit = {}) {
     val foreground =
         if (button.selected) PicoTheme.colorScheme.labelPrimaryLight else PicoTheme.colorScheme.labelPrimary
     val background = if (button.selected) PicoTheme.colorScheme.interaction else Color.Transparent
@@ -160,10 +160,12 @@ private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
     if (button.showLabel) {
         Button(
             onClick = click,
-            size = ButtonDefaults.Small,
+            size = if (small) ButtonDefaults.Small else ButtonDefaults.Regular,
             colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground),
             leadingIcon = {
-                Icon(painterResource(button.icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(
+                    painterResource(button.icon), contentDescription = null,
+                    modifier = Modifier.size(if (small) 18.dp else 24.dp))
             },
         ) {
             Text(button.label)
@@ -173,11 +175,13 @@ private fun BarButton(button: PicoButton, used: () -> Unit = {}) {
         IconButton(
             onClick = { hold?.click() ?: click() },
             modifier = hold?.modifier ?: Modifier,
-            size = IconButtonDefaults.Small,
+            size = if (small) IconButtonDefaults.Small else IconButtonDefaults.Regular,
             colors =
                 IconButtonDefaults.iconButtonColors(containerColor = background, contentColor = foreground),
         ) {
-            Icon(painterResource(button.icon), contentDescription = button.label, modifier = Modifier.size(20.dp))
+            Icon(
+                painterResource(button.icon), contentDescription = button.label,
+                modifier = Modifier.size(if (small) 20.dp else 28.dp))
         }
     }
 }
@@ -297,14 +301,22 @@ private fun SidePanel(screen: PicoScreen, panel: PicoPanel) {
         cornerRadius = 28.dp,
         focusable = false,
     ) {
-        Column(modifier = Modifier.width(PANEL_WIDTH).padding(16.dp)) {
+        // As tall as the picture would be beside it, whatever is in it: a panel that grows and
+        // shrinks with each page was restless to look at. On the picture it has that height too, so
+        // it is the same panel in every app, and leaves some of the game in sight above and below.
+        val picture =
+            PictureArea.besidePanel(
+                screen.windowWidth.value, screen.windowHeight.value, screen.aspect,
+                PANEL_SPACE.value, TOGETHER.value)
+        val tall = maxOf(picture.height, 360f).dp
+        Column(modifier = Modifier.width(PANEL_WIDTH).height(tall).padding(16.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 panel.onBack?.let { back ->
-                    BarButton(PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, back))
+                    BarButton(PicoButton(PicoIcons.BACK, stringResource(R.string.picostereo_back), false, back), small = false)
                 }
                 Text(
                     text = panel.title,
@@ -316,7 +328,8 @@ private fun SidePanel(screen: PicoScreen, panel: PicoPanel) {
                 BarButton(
                     PicoButton(PicoIcons.CLOSE, stringResource(R.string.picostereo_close), false, {
                         screen.closePanel()
-                    })
+                    }),
+                    small = false,
                 )
             }
             // A new page starts at its top; the same page keeps its place when a value changes.
@@ -324,7 +337,7 @@ private fun SidePanel(screen: PicoScreen, panel: PicoPanel) {
                 Column(
                     modifier =
                         Modifier.fillMaxWidth()
-                            .heightIn(max = 600.dp)
+                            .weight(1f)
                             .verticalScroll(rememberScrollState())
                             .padding(top = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -353,6 +366,15 @@ private fun PanelRow(row: PicoRow) {
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
             )
         PicoRow.STEPPER -> Stepper(row)
+        PicoRow.TABS -> Tabs(row.buttons)
+        PicoRow.ITEM ->
+            ListItem(
+                modifier = Modifier.fillMaxWidth().clickable { row.first?.run() },
+                headlineContent = { Text(row.label, maxLines = 1, overflow = TextOverflow.MiddleEllipsis) },
+                trailingContent = {
+                    Text(row.value, style = PicoTheme.typography.bodyMedium, color = PicoTheme.colorScheme.labelSecondary)
+                },
+            )
         else ->
             ListItem(
                 modifier = Modifier.fillMaxWidth().clickable { row.first?.run() },
@@ -367,11 +389,36 @@ private fun PanelRow(row: PicoRow) {
                             Icon(
                                 painterResource(R.drawable.picostereo_check),
                                 contentDescription = null,
+                                tint = PicoTheme.colorScheme.labelPrimary,
                                 modifier = Modifier.size(24.dp),
                             )
                     }
                 },
             )
+    }
+}
+
+@Composable
+private fun Tabs(tabs: List<PicoButton>) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        tabs.forEach { tab ->
+            val foreground =
+                if (tab.selected) PicoTheme.colorScheme.labelPrimaryLight else PicoTheme.colorScheme.labelPrimary
+            val background = if (tab.selected) PicoTheme.colorScheme.interaction else Color.Transparent
+            Button(
+                onClick = { tab.onClick.run() },
+                size = ButtonDefaults.Regular,
+                colors = ButtonDefaults.buttonColors(containerColor = background, contentColor = foreground),
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(painterResource(tab.icon), contentDescription = null, modifier = Modifier.size(24.dp))
+                    Text(tab.label, style = PicoTheme.typography.labelMedium, maxLines = 1)
+                }
+            }
+        }
     }
 }
 
