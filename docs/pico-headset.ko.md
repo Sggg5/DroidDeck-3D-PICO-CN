@@ -24,23 +24,35 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
 - 2D→3D 변환 엔진은 PICO Spatial SDK에 없습니다. 이 빌드는 헤드셋에 있는 PICO 영상 플레이어 안의 변환 엔진을 찾아
   이름으로 불러 씁니다. PICO가 공개한 인터페이스가 아니어서 시스템 업데이트로 깨질 수 있고, 그러면 평면 그림으로
   돌아갑니다.
-- PICO Spatial SDK는 빌드할 때 PICO의 공개 Maven 저장소에서 받습니다. 그 라이선스는 GPL이 아니라 PICO의 것이므로
-  **여기에 APK를 올리지 않습니다.** 자기 헤드셋에서 쓸 것을 직접 빌드하세요.
+- [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) 페이지의 APK는 비공식 디버그 빌드입니다. 안에 PICO Spatial SDK의 라이브러리가 들어 있습니다.
+  그것은 PICO의 공개 Maven 저장소에서 받은 것이고 GPL이 아니라 PICO의 조건을 따릅니다. 나머지는 모두 GPL-3.0이고
+  소스는 이 브랜치입니다. 그런 빌드를 쓰고 싶지 않으면 아래 방법으로 직접 빌드하세요.
 - 손 조작과 헤드셋 키보드는 됩니다. SteamVR은 이 빌드의 범위가 아닙니다.
 - 확인하지 못한 것: 긴 사용, 게임 중 지연, 실제 Joy-Con.
 
 ## 설치
 
-내려받을 APK가 없으므로 한 번 직접 빌드해야 합니다. 처음에는 30분쯤 걸립니다.
+먼저 헤드셋에서 개발자 모드와 USB 디버깅을 켭니다. `adb`가 있는 PC가 필요합니다.
 
-**필요한 것**
+**간단한 방법: 릴리스의 APK**
 
-- JDK 17, Android SDK(플랫폼 36), Python 3, `adb`가 있는 PC.
+[Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) 페이지에서 `DroidDeck-3D-<버전>.apk`를 받아 헤드셋에 넣습니다.
+
+```
+adb install -r DroidDeck-3D-0.8.0085-pico.1.apk
+```
+
+그다음 아래 "처음 켤 때"로 넘어갑니다.
+
+**직접 빌드하기**
+
+처음에는 30분쯤 걸립니다. 필요한 것:
+
+- JDK 17, Android SDK(플랫폼 36), Python 3.
 - 이 저장소의 `pico-stereo` 브랜치.
 - 이 브랜치의 출발점인 공식 릴리스 APK:
   [DroidDeck-0.8.0085.apk](https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085)(약 110MB). 다른 버전은
   스크립트가 파일을 확인하고 거절합니다.
-- 헤드셋에서 개발자 모드와 USB 디버깅 켜기.
 
 **1. 빌드**
 
@@ -60,9 +72,9 @@ APK는 `app/build/outputs/apk/pico/debug/app-pico-debug.apk`에 나옵니다.
 adb install -r app/build/outputs/apk/pico/debug/app-pico-debug.apk
 ```
 
-**DroidDeck 3D**라는 이름으로 나옵니다. 공식 DroidDeck과 나란히 설치되고 아무것도 함께 쓰지 않습니다.
-
 **3. 처음 켤 때**
+
+**DroidDeck 3D**라는 이름으로 나옵니다. 공식 DroidDeck과 나란히 설치되고 아무것도 함께 쓰지 않습니다.
 
 1. 앱을 열고 Linux 런타임이 설치될 때까지 기다립니다. 받는 양은 약 1GB(런타임, Proton, Steam 클라이언트)이고
    설치하면 3GB쯤 씁니다.

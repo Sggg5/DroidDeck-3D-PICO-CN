@@ -25,23 +25,35 @@ It is not made or supported by the DroidDeck project or by PICO. Problems with t
 - The 2D-to-3D converter is not part of the PICO Spatial SDK. This build looks up the converter inside PICO's own
   video player on the headset and calls it by name. PICO has not published that interface: a system update can break
   it, and then the build falls back to the flat picture.
-- The PICO Spatial SDK comes from PICO's public Maven repository at build time. Its licence is PICO's, not GPL, so
-  **no APK is published here**. Build it yourself for your own headset.
+- The APK on the [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) page is an unofficial debug build. It contains libraries of the PICO Spatial SDK,
+  which come from PICO's public Maven repository and are under PICO's terms, not GPL; everything else is GPL-3.0
+  and its source is this branch. If you would rather not use such a build, build it yourself as described below.
 - Hands and the headset's keyboard work. SteamVR is out of scope for this build.
 - Not checked: long sessions, latency while playing, real Joy-Con.
 
 ## Installing
 
-There is no APK to download, so installing means building it once. It takes about half an hour the first time.
+On the headset turn on developer mode and USB debugging first. You need a PC with `adb`.
 
-**What you need**
+**The short way: the released APK**
 
-- A PC with JDK 17, the Android SDK (platform 36), Python 3 and `adb`.
+Download `DroidDeck-3D-<version>.apk` from the [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) page and put it on the headset:
+
+```
+adb install -r DroidDeck-3D-0.8.0085-pico.1.apk
+```
+
+Then go on with "First start" below.
+
+**Building it yourself**
+
+It takes about half an hour the first time. You need:
+
+- JDK 17, the Android SDK (platform 36) and Python 3.
 - This repository, branch `pico-stereo`.
 - The official release APK the branch starts from:
   [DroidDeck-0.8.0085.apk](https://github.com/Droid-Deck/DroidDeck/releases/tag/0.8.0085) (about 110 MB). Other
   versions are refused: the script checks the file.
-- On the headset: developer mode and USB debugging on.
 
 **1. Build**
 
@@ -61,9 +73,9 @@ The APK is `app/build/outputs/apk/pico/debug/app-pico-debug.apk`.
 adb install -r app/build/outputs/apk/pico/debug/app-pico-debug.apk
 ```
 
-It appears as **DroidDeck 3D**. It installs beside the official DroidDeck and shares nothing with it.
-
 **3. First start**
+
+It appears as **DroidDeck 3D**. It installs beside the official DroidDeck and shares nothing with it.
 
 1. Open the app and wait for the Linux runtime. It downloads about 1 GB (runtime, Proton, the Steam client) and
    takes about 3 GB installed.
