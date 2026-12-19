@@ -8,7 +8,7 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
 
 ## 더한 것
 
-- `standard`는 그대로 두고 `pico` 플레이버(`com.droiddeck.launcher.pico`, 버전 `0.8.0085-pico.2`)를 더했습니다.
+- `standard`는 그대로 두고 `pico` 플레이버(`com.droiddeck.launcher.pico`, 버전 `0.8.0085-pico.3`)를 더했습니다.
   공식 앱과 나란히 설치되고 데이터는 따로입니다.
 - 세션 화면의 **3D 화면** 단추. 세션 창이 그림 모양의 창이 되고, 크기를 바꿔도 그 비율을 지킵니다.
   세션 창 옆에 창이 하나 더 생기지 않고 창 하나입니다.
@@ -17,6 +17,8 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
   - **좌우**, **위아래**: 게임이 스스로 양쪽 눈을 그릴 때.
 - 그림 아래에 메뉴가 없습니다. 그림을 1초쯤 꼬집고 있으면 짧은 메뉴가 나옵니다: 뒤로, 3D, Steam, 빠른 메뉴,
   키보드, 우클릭, 메뉴. 그림을 짧게 꼬집으면 게임의 클릭입니다.
+- **3D**를 누르면 그림 오른쪽에 설정 패널이 나옵니다. 내용이 달라져도 높이가 같고, DepthFlix·Lumelight for PICO의
+  패널과 같은 모양입니다.
 - 리눅스 데스크톱에서 헤드셋 키보드로 입력됩니다. 키로 칠 수 있는 글자는 키 누름으로 보냅니다.
 - Joy-Con의 A, B, X, Y를 적힌 글자대로 쓸 수 있습니다.
 
@@ -40,7 +42,7 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
 [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) 페이지에서 `DroidDeck-3D-<버전>.apk`를 받아 헤드셋에 넣습니다.
 
 ```
-adb install -r DroidDeck-3D-0.8.0085-pico.2.apk
+adb install -r DroidDeck-3D-0.8.0085-pico.3.apk
 ```
 
 그다음 아래 "처음 켤 때"로 넘어갑니다.

@@ -8,7 +8,7 @@ It is not made or supported by the DroidDeck project or by PICO. Problems with t
 
 ## What it adds
 
-- A product flavour `pico` (`com.droiddeck.launcher.pico`, version `0.8.0085-pico.2`) beside the unchanged
+- A product flavour `pico` (`com.droiddeck.launcher.pico`, version `0.8.0085-pico.3`) beside the unchanged
   `standard` one. It installs next to the official app and keeps its own data.
 - A **3D screen** button in the session. The session's window becomes the picture, in the picture's shape, which it
   keeps when pulled larger or smaller. There is one window for the session, not one beside it:
@@ -18,6 +18,8 @@ It is not made or supported by the DroidDeck project or by PICO. Problems with t
   - **Side by side** and **Top and bottom**: for a game that draws both eyes itself.
 - No menu under the picture. Hold a pinch on the picture for about a second and a short bar comes up: Back, 3D,
   Steam, Quick access, Keyboard, Right click, Menu. A pinch on the picture is the game's click.
+- **3D** opens a panel on the right of the picture. It has one height, whatever is in it, and looks as it does in
+  DepthFlix and Lumelight for PICO.
 - On the Linux desktop, the headset's keyboard types: text that a key can type goes as key presses.
 - Joy-Con face buttons can follow their printed letters.
 
@@ -41,7 +43,7 @@ On the headset turn on developer mode and USB debugging first. You need a PC wit
 Download `DroidDeck-3D-<version>.apk` from the [Releases](https://github.com/nautymac/DroidDeck-3D-for-PICO/releases) page and put it on the headset:
 
 ```
-adb install -r DroidDeck-3D-0.8.0085-pico.2.apk
+adb install -r DroidDeck-3D-0.8.0085-pico.3.apk
 ```
 
 Then go on with "First start" below.
