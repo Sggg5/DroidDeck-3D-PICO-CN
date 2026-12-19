@@ -1,6 +1,5 @@
 package com.nautymac.picostereo
 
-import android.app.Activity
 import android.graphics.Color
 import android.os.Bundle
 import android.os.Handler
@@ -26,7 +25,7 @@ import android.widget.TextView
  * adb shell am start -n <package>/com.nautymac.picostereo.PicoStereoTestActivity --es mode sbs
  * (mode: sbs, tb, mono, convert; or --es make sbs / --es make mono to write a clip).
  */
-class PicoStereoTestActivity : Activity() {
+class PicoStereoTestActivity : androidx.activity.ComponentActivity() {
 
     private var screen: PicoScreen? = null
     private var painter: HandlerThread? = null
@@ -47,7 +46,16 @@ class PicoStereoTestActivity : Activity() {
     @Volatile private var pinchY = -1f
     @Volatile private var pinching = false
 
+    /** Started the plain way and gone again at once: the SDK's window has the test (PicoHost). */
+    private var passedOn = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        if (PicoHost.passOn(this)) {
+            passedOn = true
+            super.onCreate(null)
+            finish()
+            return
+        }
         super.onCreate(savedInstanceState)
         val column =
             LinearLayout(this).apply {
@@ -70,7 +78,7 @@ class PicoStereoTestActivity : Activity() {
         column.addView(button(R.string.picostereo_test_make_sbs) { makeClip("sbs") })
         column.addView(button(R.string.picostereo_test_make_mono) { makeClip("mono") })
         column.addView(button(R.string.picostereo_test_close) { finish() })
-        setContentView(column)
+        if (!PicoHost.setContent(this, column)) setContentView(column)
         holdBar = intent.getStringExtra("bar") == "hold"
         handleBar = holdBar || intent.getStringExtra("bar") == "handle"
         intent.getStringExtra("mode")?.let { start(it) }
@@ -190,7 +198,8 @@ class PicoStereoTestActivity : Activity() {
         if (holdBar) {
             screen.setBar(
                 PicoScreen.BAR_HOLD,
-                listOf(PicoButton(PicoIcons.BACK, "뒤로", true, { finish() })),
+                // As an app does it: the picture goes, and its own views are there again.
+                listOf(PicoButton(PicoIcons.BACK, "뒤로", true, { stop(); status?.setText(R.string.picostereo_test_intro) })),
                 listOf(PicoButton(PicoIcons.STEREO, "3D", true, { showPanel() })) +
                     listOf(
                         PicoIcons.LIST to "Steam", PicoIcons.SETTINGS to "빠른 메뉴", PicoIcons.KEYBOARD to "키보드",
@@ -299,7 +308,10 @@ class PicoStereoTestActivity : Activity() {
     }
 
     override fun onDestroy() {
-        stop()
+        if (!passedOn) {
+            stop()
+            PicoHost.release(this)
+        }
         super.onDestroy()
     }
 

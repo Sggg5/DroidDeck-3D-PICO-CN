@@ -464,6 +464,10 @@ class PicoScreen internal constructor(
         config = config.withConvert2d(false)
     }
 
+    /** The picture is in the app's own window ([PicoHost]), not in a screen window. */
+    var hosted = false
+        internal set
+
     private var hiddenTask = -1
 
     /** [hideApp] took the app's own window away, so its activity is stopped without meaning it. */
@@ -478,6 +482,8 @@ class PicoScreen internal constructor(
      * [close] brings the window back, and so does the viewer closing the screen.
      */
     fun hideApp(activity: Activity) {
+        // The picture is in that very window.
+        if (hosted) return
         if (detached || isAppHidden) return
         val task = activity.taskId
         // Set first: the activity is told to stop before the call returns on some systems.
