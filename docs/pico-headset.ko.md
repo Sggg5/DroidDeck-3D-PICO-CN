@@ -1,7 +1,7 @@
-# DroidDeck 3D for PICO
+# DroidDeck 3D for PICO Space Pro
 
-[DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085를 PICO OS 6 헤드셋용으로 고친 비공식 개인 빌드입니다
-(PICO Space Pro에서 써 봤습니다). 더한 것은 하나입니다. 세션 창이 양쪽 눈에 각각 다른 그림을 보여 줍니다.
+[DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085를 PICO Space Pro(PICO OS 6)용으로 고친 비공식 개인 빌드입니다.
+다른 PICO 헤드셋은 지원하지 않습니다. 더한 것은 하나입니다. 세션 창이 양쪽 눈에 각각 다른 그림을 보여 줍니다.
 게임은 한 번만 그리고, 화면을 캡처하지 않습니다.
 
 DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다. 이 빌드의 문제는 원본 저장소가 아니라 여기에 알려 주세요.
@@ -17,7 +17,7 @@ DroidDeck 프로젝트나 PICO가 만들거나 지원하는 것이 아닙니다.
   - **좌우**, **위아래**: 게임이 스스로 양쪽 눈을 그릴 때.
 - 그림 아래에 메뉴가 없습니다. 그림을 1초쯤 꼬집고 있으면 짧은 메뉴가 나옵니다: 뒤로, 3D, Steam, 빠른 메뉴,
   키보드, 우클릭, 메뉴. 그림을 짧게 꼬집으면 게임의 클릭입니다.
-- **3D**를 누르면 그림 오른쪽에 설정 패널이 나옵니다. 내용이 달라져도 높이가 같고, DepthFlix·Lumelight for PICO의
+- **3D**를 누르면 그림 오른쪽에 설정 패널이 나옵니다. 내용이 달라져도 높이가 같고, DepthFlix·Lumelight for PICO Space Pro의
   패널과 같은 모양입니다.
 - 리눅스 데스크톱에서 헤드셋 키보드로 입력됩니다. 키로 칠 수 있는 글자는 키 누름으로 보냅니다.
 - Joy-Con의 A, B, X, Y를 적힌 글자대로 쓸 수 있습니다.

@@ -1,7 +1,7 @@
-# DroidDeck 3D for PICO
+# DroidDeck 3D for PICO Space Pro
 
-An unofficial personal build of [DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085 for PICO headsets
-running PICO OS 6 (tried on a PICO Space Pro). It adds one thing: the session's window gives each eye its own
+An unofficial personal build of [DroidDeck](https://github.com/Droid-Deck/DroidDeck) 0.8.0085 for the PICO Space Pro
+(PICO OS 6). Other PICO headsets are not supported. It adds one thing: the session's window gives each eye its own
 picture. The game is drawn once; nothing is captured from the display.
 
 It is not made or supported by the DroidDeck project or by PICO. Problems with this build belong here, not upstream.
@@ -19,7 +19,7 @@ It is not made or supported by the DroidDeck project or by PICO. Problems with t
 - No menu under the picture. Hold a pinch on the picture for about a second and a short bar comes up: Back, 3D,
   Steam, Quick access, Keyboard, Right click, Menu. A pinch on the picture is the game's click.
 - **3D** opens a panel on the right of the picture. It has one height, whatever is in it, and looks as it does in
-  DepthFlix and Lumelight for PICO.
+  DepthFlix and Lumelight for PICO Space Pro.
 - On the Linux desktop, the headset's keyboard types: text that a key can type goes as key presses.
 - Joy-Con face buttons can follow their printed letters.
 

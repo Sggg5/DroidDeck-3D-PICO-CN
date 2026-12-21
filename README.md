@@ -5,8 +5,8 @@
   </picture>
 </p>
 
-> **This branch is DroidDeck 3D for PICO**, an unofficial personal build for PICO headsets that shows the session
-> in stereo 3D. It is not from the DroidDeck project. See [docs/pico-headset.md](docs/pico-headset.md)
+> **This branch is DroidDeck 3D for PICO Space Pro**, an unofficial personal build for the PICO Space Pro (other
+> PICO headsets are not supported) that shows the session in stereo 3D. It is not from the DroidDeck project. See [docs/pico-headset.md](docs/pico-headset.md)
 > ([한국어](docs/pico-headset.ko.md)). Everything below is the original project's README.
 
 DroidDeck brings the SteamOS experience to Android: Steam Gaming Mode, full Linux desktop, integration with GOG, Epic Games, Xbox, and other storefronts, Steam VR, and more!
