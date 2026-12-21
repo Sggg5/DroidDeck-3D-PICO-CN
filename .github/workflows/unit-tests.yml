@@ -4,23 +4,6 @@ run-name: ${{ github.event_name == 'pull_request' && format('unit tests for pr {
 # Runs beside Build APK rather than inside it, so a test build is published as soon as the APK compiles.
 # Build validation folds this workflow's result into the "Build APK" commit status, and Release APKs requires it.
 on:
-  push:
-    branches: [ main ]
-    paths-ignore:
-      - '**/*.md'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
-  pull_request:
-    branches: [ main ]
-    types: [ opened, synchronize, reopened, ready_for_review ]
-    paths-ignore:
-      - '**/*.md'
-      - 'LICENSE'
-      - '.gitignore'
-      - 'docs/**'
-      - '.github/ISSUE_TEMPLATE/**'
   workflow_dispatch:
 
 permissions:

@@ -7,7 +7,7 @@
     <application
         android:icon="@mipmap/ic_spatial_launcher"
         android:roundIcon="@mipmap/ic_spatial_launcher"
-        tools:replace="android:icon,android:roundIcon">
+        tools:replace="android:icon">
         <!-- PICO OS 6 Spatial layered 3D launcher icon (generated with pico-cli project icon create). -->
         <meta-data
             android:name="icon.3d.list"
