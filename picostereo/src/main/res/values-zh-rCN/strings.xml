@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="picostereo_back">返回</string>
+    <string name="picostereo_close">关闭</string>
+    <string name="picostereo_menu">菜单</string>
+    <string name="picostereo_hold">在画面上长按捏合约 1 秒即可打开菜单。</string>
+    <string name="picostereo_less">减小</string>
+    <string name="picostereo_more">增大</string>
+    <string name="picostereo_physical_keyboard">已连接物理键盘，屏幕键盘已隐藏，请直接使用物理键盘输入。</string>
+    <string name="picostereo_converting">2D 转 3D：头显正在实时转换画面。</string>
+    <string name="picostereo_converter_unavailable">头显的 2D 转 3D 转换器不可用，当前以平面模式显示。</string>
+    <string name="picostereo_converter_stalled">头显的 2D 转 3D 转换器无响应。</string>
+    <string name="picostereo_no_texture">无法创建画面。</string>
+    <string name="picostereo_test_title">3D 画面测试</string>
+    <string name="picostereo_test_intro">3D 画面测试。请选择一张测试图，它将在 3D 画面窗口中显示。</string>
+    <string name="picostereo_test_running">正在 3D 画面窗口中显示“%1$s”测试图。</string>
+    <string name="picostereo_test_no_converter">当前设备不支持 2D 转 3D（%1$s），将以平面模式显示。</string>
+    <string name="picostereo_test_sbs">左右 3D（SBS）</string>
+    <string name="picostereo_test_tb">上下 3D（TB）</string>
+    <string name="picostereo_test_mono">平面（2D）</string>
+    <string name="picostereo_test_convert">2D 转 3D（头显转换）</string>
+    <string name="picostereo_test_close">关闭</string>
+    <string name="picostereo_test_make_sbs">生成测试视频（左右 3D）</string>
+    <string name="picostereo_test_make_mono">生成测试视频（2D）</string>
+    <string name="picostereo_test_making">正在将 %1$s 写入 Movies/PicoStereoTest，大约需要几秒钟。</string>
+    <string name="picostereo_test_made">已保存至 Movies/PicoStereoTest/%1$s。请在播放器中打开以测试真实视频播放。</string>
+    <string name="picostereo_test_make_failed">无法生成测试视频：%1$s</string>
+</resources>

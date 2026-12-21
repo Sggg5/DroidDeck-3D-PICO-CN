@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DroidDeck 3D</string>
+    <string name="stereo_open">3D 画面</string>
+    <string name="stereo_back">返回</string>
+    <string name="stereo_3d">3D</string>
+    <string name="stereo_steam">Steam</string>
+    <string name="stereo_quick_access">快捷菜单</string>
+    <string name="stereo_keyboard">键盘</string>
+    <string name="stereo_right_click">右键</string>
+    <string name="stereo_right_click_hint">下次在画面上捏合将作为右键点击。</string>
+    <string name="stereo_menu">菜单</string>
+    <string name="stereo_flat_game">平面游戏</string>
+    <string name="stereo_flat">平面（2D）</string>
+    <string name="stereo_convert">2D 转 3D</string>
+    <string name="stereo_convert_hint">由头显将单幅画面转换为双眼立体画面。适用于任意游戏，最高 60 帧/秒。</string>
+    <string name="stereo_pair_game">原生双眼 3D 游戏</string>
+    <string name="stereo_sbs">左右格式（SBS）</string>
+    <string name="stereo_tb">上下格式（TB）</string>
+    <string name="stereo_pair_hint">仅在游戏本身输出左右或上下双画面时选择。</string>
+    <string name="stereo_pointer">捏合点击位置</string>
+    <string name="stereo_pointer_whole">按完整游戏画面计算</string>
+    <string name="stereo_pointer_whole_hint">适用于分别为双眼渲染的游戏。</string>
+    <string name="stereo_pointer_half">按当前观看的半幅画面计算</string>
+    <string name="stereo_pointer_half_hint">适用于影片和桌面环境。</string>
+    <string name="stereo_window">屏幕</string>
+    <string name="stereo_depth">3D 景深</string>
+    <string name="stereo_depth_subtle">轻微</string>
+    <string name="stereo_depth_moderate">适中</string>
+    <string name="stereo_depth_strong">强烈</string>
+    <string name="stereo_size">大小</string>
+    <string name="stereo_reset_place">恢复默认大小和位置</string>
+    <string name="stereo_joycon">Joy-Con</string>
+    <string name="stereo_joycon_labels">A、B、X、Y 按键帽字符映射</string>
+    <string name="stereo_failed">无法打开 3D 画面，将继续在当前窗口中显示。</string>
+</resources>

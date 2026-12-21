@@ -97,10 +97,17 @@ internal fun Eyebrow(t: String) {
 @Composable
 internal fun SectionTitle(t: String, detail: String?) {
     val colors = MaterialTheme.colorScheme
+    val isPico = LocalPalette.current.id == Themes.PICO_OS
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 8.dp)) {
-        Text(headingUppercase(t), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, color = colors.onSurfaceVariant)
+        Text(
+            if (isPico) t else headingUppercase(t),
+            fontSize = if (isPico) 13.sp else 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = if (isPico) 0.2.sp else 1.5.sp,
+            color = colors.onSurfaceVariant,
+        )
         if (detail != null) Text(detail, fontSize = 12.sp, color = colors.onBackground)
-        Box(modifier = Modifier.weight(1f).height(1.dp).background(LocalPalette.current.line))
+        if (!isPico) Box(modifier = Modifier.weight(1f).height(1.dp).background(LocalPalette.current.line))
     }
 }
 
@@ -123,15 +130,16 @@ internal val Shape16 = RoundedCornerShape(16.dp)
 internal fun BackLink(label: String, compact: Boolean = false, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
+    val isPico = pal.id == Themes.PICO_OS
     val src = remember { MutableInteractionSource() }
     val hot = rememberHot(src)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(if (isPico) 99.dp else 22.dp)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.paneItem("back:$label").heightIn(min = if (compact) 44.dp else 48.dp)
             .clip(shape)
-            .background(if (hot) pal.signal.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.04f))
-            .glideBorder(hot, shape, pal.signal)
+            .background(if (hot) pal.signal.copy(alpha = 0.16f) else Color.White.copy(alpha = if (isPico) 0.08f else 0.04f))
+            .glideBorder(hot, shape, pal.signal, if (isPico) Color.White.copy(alpha = 0.12f) else pal.line)
             .hoverable(src).clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Button, onClick = onClick)
             .controllerConfirm(onClick = onClick)
             .padding(start = 8.dp, end = 16.dp),

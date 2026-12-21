@@ -2140,6 +2140,8 @@
     <string name="store_updates_check_failed">Could not check Flathub for updates</string>
     <string name="content_rom_installed">installed</string>
     <string name="content_rom_folder">folder</string>
+    <string name="theme_pico_os">PICO Space</string>
+    <string name="theme_pico_os_detail">PICO OS 6 inspired dark spatial surfaces, generous rounded corners, and soft sky-blue accents.</string>
     <string name="theme_graphite">Graphite</string>
     <string name="theme_graphite_detail">Graphite surfaces, with the logo\'s own orb blue for everything selected, focused or pressed.</string>
     <string name="theme_paper">Paper on black</string>

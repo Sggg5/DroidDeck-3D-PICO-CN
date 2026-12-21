@@ -4,7 +4,17 @@
 
     <uses-sdk tools:overrideLibrary="com.nautymac.picostereo" />
 
-    <application>
+    <application
+        android:icon="@mipmap/ic_spatial_launcher"
+        android:roundIcon="@mipmap/ic_spatial_launcher"
+        tools:replace="android:icon,android:roundIcon">
+        <!-- PICO OS 6 Spatial layered 3D launcher icon (generated with pico-cli project icon create). -->
+        <meta-data
+            android:name="icon.3d.list"
+            android:resource="@array/icon_3d_list" />
+        <meta-data
+            android:name="icon.sdf.list"
+            android:resource="@array/icon_sdf_list" />
         <!-- The voice assistant's list of actions (assistant.json) is not written for this app. -->
         <service android:name="com.nautymac.picostereo.PicoAssistantService" tools:node="remove" />
     </application>

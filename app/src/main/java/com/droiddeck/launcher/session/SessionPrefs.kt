@@ -1847,7 +1847,10 @@ object SessionPrefs {
             ?: first.also { p.edit().putLong("addedAppId:$folderPath", it).apply() }
     }
 
-    fun theme(context: Context): String = prefs(context).getString("theme", "graphite") ?: "graphite"
+    fun theme(context: Context): String {
+        val fallback = if (com.droiddeck.launcher.BuildConfig.FLAVOR == "pico") com.droiddeck.launcher.ui.Themes.PICO_OS else "graphite"
+        return prefs(context).getString("theme", fallback) ?: fallback
+    }
 
     fun setTheme(context: Context, id: String) {
         prefs(context).edit().putString("theme", id).apply()

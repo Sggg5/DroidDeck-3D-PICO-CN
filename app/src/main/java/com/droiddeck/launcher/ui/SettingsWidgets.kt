@@ -123,6 +123,8 @@ import androidx.compose.ui.window.PopupProperties
 
 private val RowShape = RoundedCornerShape(12.dp)
 private val GroupShape = RoundedCornerShape(14.dp)
+private val PicoGroupShape = RoundedCornerShape(22.dp)
+private val PillShape = RoundedCornerShape(99.dp)
 
 internal object HeldKeys {
     @Volatile var confirm = false
@@ -204,7 +206,8 @@ internal fun TabStrip(
 ) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
-    val shape = RoundedCornerShape(12.dp)
+    val isPico = pal.id == Themes.PICO_OS
+    val shape = if (isPico) PillShape else RoundedCornerShape(12.dp)
     val scroll = rememberScrollState()
     var tight by remember(tabs) { mutableStateOf(false) }
     LaunchedEffect(scroll.maxValue) { if (scroll.maxValue in 1 until Int.MAX_VALUE) tight = true }
@@ -214,15 +217,16 @@ internal fun TabStrip(
         // Centred, the bumpers sit at the edges and the tabs in the middle, as in the bottom bar.
         Box(if (centered) Modifier.weight(1f) else Modifier.weight(1f, fill = false), contentAlignment = Alignment.Center) { androidx.compose.foundation.layout.BoxWithConstraints {
         if (tabsAsMenu(maxWidth, tabs.size)) TabMenu(tabs, selected, onSelect, focus = focusRequesters) else Row(
-            modifier = Modifier.clip(shape).background(colors.surfaceVariant).border(1.dp, pal.line2, shape)
-                .horizontalScroll(scroll).selectableGroup().padding(3.dp),
+            modifier = Modifier.clip(shape).background(colors.surfaceVariant)
+                .border(1.dp, if (isPico) Color.White.copy(alpha = 0.08f) else pal.line2, shape)
+                .horizontalScroll(scroll).selectableGroup().padding(if (isPico) 4.dp else 3.dp),
         ) {
             tabs.forEachIndexed { i, label ->
                 val on = i == selected
                 val src = remember { MutableInteractionSource() }
                 val hot = src.collectIsFocusedAsState().value || src.collectIsHoveredAsState().value
                 val pick = { onSelect(i) }
-                val tabShape = RoundedCornerShape(9.dp)
+                val tabShape = if (isPico) PillShape else RoundedCornerShape(9.dp)
                 val reveal = remember { androidx.compose.foundation.relocation.BringIntoViewRequester() }
                 if (on) LaunchedEffect(Unit) { reveal.bringIntoView() }
                 Text(
@@ -511,17 +515,32 @@ fun SettingsGroup(title: String, compact: Boolean = false, detail: String? = nul
     val tight = compact || LocalCompactSettings.current
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
+    val isPico = pal.id == Themes.PICO_OS
+    val cardShape = if (isPico) PicoGroupShape else GroupShape
+    val cardBorder = if (isPico) Color.White.copy(alpha = 0.08f) else pal.line
     Column(Modifier.fillMaxWidth().sheetPiece()) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 10.dp),
-        modifier = Modifier.fillMaxWidth().padding(top = if (tight) 4.dp else 16.dp, bottom = if (tight) 3.dp else 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(
+            start = if (isPico) 8.dp else 0.dp,
+            end = if (isPico) 8.dp else 0.dp,
+            top = if (tight) 4.dp else 16.dp,
+            bottom = if (tight) 3.dp else 8.dp,
+        ),
     ) {
-        Text(title.uppercase(), fontSize = if (tight) 11.sp else 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.5.sp, color = colors.onSurfaceVariant)
-        Box(modifier = Modifier.weight(1f).height(1.dp).background(pal.line))
+        Text(
+            if (isPico) title else title.uppercase(),
+            fontSize = if (tight) 11.sp else if (isPico) 13.sp else 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = if (isPico) 0.2.sp else 1.5.sp,
+            color = colors.onSurfaceVariant,
+        )
+        if (!isPico) Box(modifier = Modifier.weight(1f).height(1.dp).background(pal.line))
+        else Spacer(Modifier.weight(1f))
         if (detail != null) Text(detail, fontSize = if (tight) 11.sp else 12.sp, fontWeight = FontWeight.SemiBold, color = colors.onSurfaceVariant)
     }
-    Column(modifier = Modifier.fillMaxWidth().clip(GroupShape).background(colors.surface).border(1.dp, pal.line, GroupShape)) { content() }
+    Column(modifier = Modifier.fillMaxWidth().clip(cardShape).background(colors.surface).border(1.dp, cardBorder, cardShape)) { content() }
     }
 }
 
@@ -530,6 +549,7 @@ fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hint
     val compact = LocalCompactSettings.current
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
+    val isPico = pal.id == Themes.PICO_OS
     val bg by animateColorAsState(if (highlighted) pal.signal.copy(alpha = 0.10f) else Color.Transparent, Motion.tw(200), label = "rowBg")
     val hintText: @Composable (androidx.compose.ui.unit.TextUnit) -> Unit = { size ->
         Text(hint ?: "", fontSize = size, color = colors.onSurfaceVariant, modifier = Modifier.padding(top = 2.dp),
@@ -557,7 +577,8 @@ fun SettingsRow(label: String, hint: String?, highlighted: Boolean = false, hint
         Box(Modifier.padding(top = if (tightControlSpacing) 2.dp else if (compact) 6.dp else 8.dp)) { control() }
     } else Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.searchTarget(label).fillMaxWidth().background(bg).padding(horizontal = 14.dp, vertical = 11.dp),
+        modifier = Modifier.searchTarget(label).fillMaxWidth().background(bg)
+            .padding(horizontal = if (isPico) 18.dp else 14.dp, vertical = if (isPico) 14.dp else 11.dp),
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground)
@@ -623,6 +644,7 @@ fun ToggleRow(host: MenuHost, key: String, label: String, hint: String?, checked
 fun ToggleSwitch(checked: Boolean, enabled: Boolean = true, label: String? = null, modifier: Modifier = Modifier, onChange: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
+    val isPico = pal.id == Themes.PICO_OS
     val src = remember { MutableInteractionSource() }
     val hot = src.collectIsFocusedAsState().value || src.collectIsHoveredAsState().value
     val track by animateColorAsState(if (checked) pal.signal else colors.surfaceVariant, Motion.tw(180), label = "switchTrack")
@@ -642,14 +664,14 @@ fun ToggleSwitch(checked: Boolean, enabled: Boolean = true, label: String? = nul
             .semantics { stateDescription = if (checked) onLabel else offLabel; if (label != null) contentDescription = label },
     ) {
         Box(
-            Modifier.size(width = 52.dp, height = 30.dp).clip(shape).background(track)
-                .glideBorder(hot, shape, if (checked) colors.onBackground else pal.signal, if (checked) pal.signal else pal.line2),
+            Modifier.size(width = if (isPico) 54.dp else 52.dp, height = if (isPico) 32.dp else 30.dp).clip(shape).background(track)
+                .glideBorder(hot, shape, if (checked) colors.onBackground else pal.signal, if (checked) pal.signal else if (isPico) Color.White.copy(alpha = 0.14f) else pal.line2),
         ) {
             Box(
-                Modifier.padding(4.dp).size(22.dp)
+                Modifier.padding(4.dp).size(if (isPico) 24.dp else 22.dp)
                     .graphicsLayer { translationX = knob * 22.dp.toPx() }
                     .clip(CircleShape)
-                    .background(if (checked) pal.onSignal else colors.onSurfaceVariant),
+                    .background(if (isPico) Color.White else if (checked) pal.onSignal else colors.onSurfaceVariant),
             )
         }
     }

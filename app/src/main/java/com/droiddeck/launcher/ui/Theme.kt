@@ -1,9 +1,12 @@
 package com.droiddeck.launcher.ui
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.material3.darkColorScheme
@@ -60,6 +63,7 @@ data class CustomThemeColors(
 )
 
 object Themes {
+    const val PICO_OS = "pico_os"
     const val GRAPHITE = "graphite"
     const val PAPER = "paper"
     const val ICON_BLUE = "blue"
@@ -207,6 +211,13 @@ object Themes {
 
     val all: List<Palette> = listOf(
         Palette(
+            PICO_OS, R.string.theme_pico_os, R.string.theme_pico_os_detail,
+            background = Color(0xFF0E1116), surface = Color(0xFF171C24), surfaceVariant = Color(0xFF212834), line = Color(0xFF2E3645), line2 = Color(0xFF3E485A),
+            onBackground = Color(0xFFF5F7FA), onSurfaceVariant = Color(0xFFA3ACB9),
+            primary = Color(0xFF4DA3FF), primary2 = Color(0xFF2E86FF), onPrimary = Color(0xFF071321), signal = Color(0xFF4DA3FF),
+            good = Color(0xFF4CD37F),
+        ),
+        Palette(
             GRAPHITE, R.string.theme_graphite, R.string.theme_graphite_detail,
             background = Color(0xFF0A0B0D), surface = Color(0xFF121417), surfaceVariant = Color(0xFF1A1D22), line = Color(0xFF262A31), line2 = Color(0xFF343A43),
             onBackground = Color(0xFFF2F4F7), onSurfaceVariant = Color(0xFF9AA3AF),
@@ -311,6 +322,7 @@ private fun DroidDeckThemePalette(solid: Palette, appScale: Int, frost: FrostCho
     val baseConfiguration = LocalConfiguration.current
     val density = remember(baseDensity, appScale) { scaledAppDensity(baseDensity, appScale) }
     val configuration = remember(baseConfiguration, appScale) { scaledAppConfiguration(baseConfiguration, appScale) }
+    val shapes = if (solid.id == Themes.PICO_OS) PicoShapes else MaterialTheme.shapes
     CompositionLocalProvider(
         LocalPalette provides p,
         LocalSolidPalette provides solid.takeIf { look != null },
@@ -318,7 +330,7 @@ private fun DroidDeckThemePalette(solid: Palette, appScale: Int, frost: FrostCho
         LocalDensity provides density,
         LocalConfiguration provides configuration,
     ) {
-        MaterialTheme(colorScheme = p.scheme(), typography = ContentDirected) {
+        MaterialTheme(colorScheme = p.scheme(), typography = ContentDirected, shapes = shapes) {
             FocusGlideHost { ProvideTextStyle(TextStyle(textDirection = TextDirection.Content), content) }
         }
     }
@@ -340,6 +352,14 @@ internal fun SolidSurfaces(content: @Composable () -> Unit) {
         MaterialTheme(colorScheme = solid.scheme(), typography = MaterialTheme.typography, content = content)
     }
 }
+
+private val PicoShapes = Shapes(
+    extraSmall = RoundedCornerShape(10.dp),
+    small = RoundedCornerShape(14.dp),
+    medium = RoundedCornerShape(18.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 private val ContentDirected = Typography().run {
     fun TextStyle.byContent() = copy(textDirection = TextDirection.Content)
