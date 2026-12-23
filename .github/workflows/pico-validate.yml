@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Check zh-CN XML syntax, coverage and placeholders
+      - name: Check zh-CN XML syntax, coverage, duplicates and placeholders
         run: |
           python3 - <<'PY'
           import os, re, sys, xml.etree.ElementTree as ET
@@ -28,39 +28,48 @@ jobs:
               ('app/src/pico', 'app/src/pico/res/values', 'app/src/pico/res/values-zh-rCN'),
               ('app/src/main', 'app/src/main/res/values', 'app/src/main/res/values-zh-rCN'),
           ]
-          errors = 0
-          for label, en_dir, zh_dir in pairs:
-              for fn in sorted(os.listdir(en_dir)):
+          def load_res(res_dir, check_dups=False):
+              keys = set()
+              strings = {}
+              dup_errors = 0
+              for fn in sorted(os.listdir(res_dir)):
                   if not fn.endswith('.xml'):
                       continue
-                  en_root = ET.parse(os.path.join(en_dir, fn)).getroot()
-                  en_keys = [
-                      el.attrib['name']
-                      for el in en_root
-                      if el.tag in ('string', 'plurals', 'string-array')
-                      and 'name' in el.attrib
-                      and el.attrib.get('translatable') != 'false'
-                  ]
-                  if not en_keys:
-                      continue
-                  zh_path = os.path.join(zh_dir, fn)
-                  if not os.path.exists(zh_path):
-                      print(f'ERROR [{label}] missing {zh_path}')
-                      errors += 1
-                      continue
-                  zh_root = ET.parse(zh_path).getroot()
-                  zh_keys = {el.attrib['name'] for el in zh_root if 'name' in el.attrib}
-                  missing = [k for k in en_keys if k not in zh_keys]
-                  if missing:
-                      print(f'ERROR [{label}] {fn} missing {len(missing)} keys: {missing[:5]}')
-                      errors += len(missing)
-                  en_map = {el.attrib['name']: ''.join(el.itertext()) for el in en_root if el.tag == 'string' and 'name' in el.attrib}
-                  zh_map = {el.attrib['name']: ''.join(el.itertext()) for el in zh_root if el.tag == 'string' and 'name' in el.attrib}
-                  for k, zv in zh_map.items():
-                      if k in en_map:
-                          if sorted(fmt_re.findall(en_map[k])) != sorted(fmt_re.findall(zv)):
-                              print(f'ERROR [{label}] {fn} format mismatch in {k}')
-                              errors += 1
+                  root = ET.parse(os.path.join(res_dir, fn)).getroot()
+                  for el in root:
+                      if el.tag not in ('string', 'plurals', 'string-array'):
+                          continue
+                      name = el.attrib.get('name')
+                      if not name or el.attrib.get('translatable') == 'false':
+                          continue
+                      if check_dups and name in keys:
+                          print(f'ERROR duplicate key {name} in {res_dir}/{fn}')
+                          dup_errors += 1
+                      keys.add(name)
+                      if el.tag == 'string':
+                          strings[name] = ''.join(el.itertext())
+              return keys, strings, dup_errors
+
+          errors = 0
+          for label, en_dir, zh_dir in pairs:
+              if not os.path.isdir(zh_dir):
+                  print(f'ERROR [{label}] missing directory {zh_dir}')
+                  errors += 1
+                  continue
+              en_keys, en_strings, _ = load_res(en_dir, check_dups=False)
+              zh_keys, zh_strings, dup_errors = load_res(zh_dir, check_dups=True)
+              errors += dup_errors
+              missing = sorted(en_keys - zh_keys)
+              if missing:
+                  print(f'ERROR [{label}] missing {len(missing)} keys: {missing[:10]}')
+                  errors += len(missing)
+              for k, zv in zh_strings.items():
+                  if k in en_strings:
+                      if sorted(fmt_re.findall(en_strings[k])) != sorted(fmt_re.findall(zv)):
+                          print(f'ERROR [{label}] format mismatch in {k}')
+                          errors += 1
+              print(f'OK [{label}]: {len(zh_keys)}/{len(en_keys)} keys validated')
+
           required = [
               'app/src/pico/res/drawable/icon_3d_layer_0.png',
               'app/src/pico/res/drawable/icon_3d_layer_1.png',
