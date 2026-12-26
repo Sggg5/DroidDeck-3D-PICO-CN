@@ -206,9 +206,10 @@ android {
             dimension 'device'
             applicationIdSuffix '.pico'
             versionNameSuffix '-pico.3'
-            // The Spatial SDK asks for 35; the app targets 34, and every headset with PICO OS 6 has 36.
+            // The Spatial SDK asks for 35; target 36 to match PICO OS 6 and VibeLab requirements.
             // -PpicoMinSdk=26 lets Robolectric run the tests that pick an older Android.
             minSdk((project.findProperty('picoMinSdk') ?: '34') as int)
+            targetSdk 36
         }
     }
 
@@ -237,7 +238,9 @@ android {
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.testkey
+            if (file("${rootDir}/keystore/testkey.p12").isFile()) {
+                signingConfig signingConfigs.testkey
+            }
         }
     }
 
